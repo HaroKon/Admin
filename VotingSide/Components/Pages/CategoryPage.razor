@@ -1,0 +1,259 @@
+﻿@inject HttpClient _httpClient
+@inject IMessageService _message
+
+<style>
+    body {
+        margin: 0;
+        background-color: #43A047;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .page-wrapper {
+        padding: 30px;
+    }
+
+    .pre {
+        background-color: #f8f9fa; /* light gray background */
+        padding: 24px;
+        border-radius: 12px;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        margin-bottom: 16px;
+        color: #212529;
+    }
+
+    .site-page-header {
+        color: white;
+        margin-bottom: 24px;
+    }
+
+    .ant-input {
+        background-color: #f1f1f1;
+        border: 1px solid #ccc;
+    }
+
+    .ant-btn-primary {
+        background-color: #2e7d32;
+        border-color: #2e7d32;
+    }
+
+        .ant-btn-primary:hover {
+            background-color: #1b5e20;
+            border-color: #1b5e20;
+        }
+
+    .ant-table {
+        background-color: white;
+        color: #212529;
+    }
+
+    .ant-table-thead > tr > th {
+        background-color: #e8f5e9;
+        color: #2e7d32;
+        font-weight: bold;
+    }
+
+    .pre Text {
+        font-weight: 600;
+        font-size: 14px;
+        color: #343a40;
+    }
+
+    .pre input.ant-input {
+        margin-bottom: 12px;
+    }
+
+    .site-page-header {
+        margin-bottom: 24px;
+    }
+
+    .ant-btn {
+        font-weight: 600;
+    }
+
+    .row {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    .col-sm-4,
+    .col-sm-8 {
+        padding: 8px;
+    }
+
+    .table-header {
+        margin-bottom: 16px;
+    }
+</style>
+<PageHeader Class="site-page-header" Title="Category Entry"  />
+<div class="row">
+    <div class="col-sm-4">
+        <div class="pre">
+            <Text Type="@TextElementType.Secondary">Category ID</Text>
+            <Input ReadOnly  Size="@InputSize.Large" @bind-Value="category.CategoryID" />
+            <br />
+            <Text Type="@TextElementType.Secondary">Category Name</Text>
+            <Input  Size="@InputSize.Large" @bind-Value="category.CategoryName" />
+            <br />
+            <Text Type="@TextElementType.Secondary">Number of Candidate To Be Voted</Text>
+            <AntDesign.InputNumber DefaultValue="0" Style="width: 100%;" @bind-Value="category.NumOfOfficerToBeVoted" />
+            <br />
+            <br />
+            <div style="text-align: right;">
+                <Button Type="@ButtonType.Primary" @onclick="SaveCategory" Size="@ButtonSize.Large">SAVE</Button>
+            </div>
+
+        </div>
+    </div>
+    <div class="col-sm-8">
+        <div class="pre">
+            @if (categoriesList != null)
+            {
+                <Search @bind-Value="param" Placeholder="input search text" OnSearch="GetCategory" EnterButton="true" />
+
+                <Table EnableVirtualization DataSource="categoriesList" PageSize="50" ScrollX="1300">
+
+                    @* <PropertyColumn Title="UID" Property="c=>c.CategoryID" /> *@
+                    <PropertyColumn Title="Postion Category" Property="c=>c.CategoryName" />
+                    <PropertyColumn Title="Number to be voted" Property="c=>c.NumOfOfficerToBeVoted" />
+                    <ActionColumn Title="Action" Width="100" Fixed="ColumnFixPlacement.Right">
+                        <Tooltip Title="@IconType.Outline.Edit">
+                            <Button Shape="@ButtonShape.Circle" @onclick="(async () => await EditData(context.CategoryID))" Icon="@IconType.Outline.Edit" />
+
+                        </Tooltip>
+                        <Tooltip Title="Add Candiadte">
+                            <Button Shape="@ButtonShape.Circle" @onclick="(async () => await AddCandidate(context.CategoryID))" Icon="@IconType.Outline.UserAdd" />
+
+                        </Tooltip>
+                    </ActionColumn>
+                </Table>
+            }
+
+
+        </div>
+
+
+    </div>
+
+</div> 
+
+
+<Modal Title="Candidate Registration" DefaultMaximized="@true"
+       Centered="@true" @bind-Visible="@_visible">
+    <CandidatePage categoryaname="@categoryaname" catid="@categoryid" />
+</Modal>
+
+
+@code {
+    Category category = new Category();
+
+    Category[] categoriesList;
+    string param = "";
+    string categoryaname = "";
+    string categoryid = "";
+
+    bool _visible = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await GetCategory();
+        }
+    }
+
+
+    private async Task SaveCategory()
+    {
+        try
+        {
+
+            if (category.CategoryID == "")
+            {
+                category.CategoryID = Guid.NewGuid().ToString();
+            }
+            var json = await _httpClient.PostAsJsonAsync($"api/Category/CategorySave", category);
+            if (json.IsSuccessStatusCode == true)
+            {
+                category = new();
+                await _message.Success("Successfully saved!");
+            }
+
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+        finally
+        {
+            await GetCategory();
+        }
+    }
+
+    private async Task GetCategory()
+    {
+
+        try
+        {
+            var data = (param == "") ? "none" : param;
+            categoriesList = await _httpClient.GetFromJsonAsync<Category[]>($"api/Category/CategoryList?p={data}");
+
+            StateHasChanged();
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+    }
+
+
+    async Task EditData(string id)
+    {
+
+        Category[] categorydata;
+
+
+        var dd = from s in categoriesList
+                 where s.CategoryID == id
+                 select s;
+        categorydata = dd.ToArray();
+
+
+
+        category.CategoryID = categorydata[0].CategoryID;
+
+        category.CategoryName = categorydata[0].CategoryName;
+        category.NumOfOfficerToBeVoted = categorydata[0].NumOfOfficerToBeVoted;
+
+
+        StateHasChanged();
+
+    }
+
+    async Task AddCandidate(string id)
+    {
+
+        Category[] categorydata;
+
+
+        var dd = from s in categoriesList
+                 where s.CategoryID == id
+                 select s;
+        categorydata = dd.ToArray();
+
+
+
+        categoryid = categorydata[0].CategoryID;
+
+        categoryaname = categorydata[0].CategoryName;
+
+        _visible = true;
+        StateHasChanged();
+
+    }
+
+
+}

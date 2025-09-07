@@ -1,0 +1,224 @@
+﻿@page "/candidatelist"
+
+@inject HttpClient _httpClient
+@inject ISnackbar Snackbar
+
+@inject IDialogService DialogService
+
+
+<br />
+<br />
+<br />
+
+<MudText Typo="Typo.h5" Class="mb-2 font-weight-bold">👤 Candidate List</MudText>
+<br />
+
+<MudPaper Style="margin-left: 10px; margin-right: 10px;" Elevation="10">
+    @if (candidateList != null)
+    {
+        <MudTable Style="margin: 5px; width: 100%;"
+                  Hover="true"
+                  Breakpoint="Breakpoint.Sm"
+                  Height="700px"
+                  FixedHeader="true"
+                  Items="@candidateList"
+                  Virtualize="true"
+                  GroupBy="@_groupDefinition"
+                  GroupHeaderStyle="background-color: var(--mud-palette-background-gray)"
+                  GroupFooterClass="mb-4"
+                  Dense="true">
+
+            <!-- 👇 Fix column widths -->
+            <ColGroup>
+                <col style="width: 120px;" />
+                <col style="width: 70px;" />
+                <col style="width: 200px;" />
+                <col style="width: 100px;" />
+            </ColGroup>
+
+            <HeaderContent>
+                <MudTh>Candidate No.</MudTh>
+                <MudTh>Image</MudTh>
+                <MudTh>Candidate Name</MudTh>
+                <MudTh>Total</MudTh>
+            </HeaderContent>
+
+            <GroupHeaderTemplate>
+                <MudTh Class="mud-table-cell-custom-group" colspan="4">
+                    <MudAlert Severity="MudBlazor.Severity.Info" Variant="Variant.Outlined" NoIcon="true" Class="my-2">
+                        @($"{context.Key}")
+                    </MudAlert>
+                </MudTh>
+            </GroupHeaderTemplate>
+
+            <RowTemplate>
+                <MudTd DataLabel="Candidate No.">
+                    <MudFab DropShadow="false" Label="@context.CanNo.ToString()" Size="Size.Small" />
+                </MudTd>
+
+                <MudTd DataLabel="Image">
+                    <MudTooltip Text="">
+                        <img src="@(context.Image != null ? $"data:image/png;base64,{Convert.ToBase64String(context.Image)}" : "profile.png")"
+                             width="45px" height="45"
+                             style="border-radius: 50%; cursor: pointer; transition: 0.3s ease-in-out;"
+                             onmouseover="this.style.transform='scale(1.2)'"
+                             onmouseout="this.style.transform='scale(1)'"
+                             @onclick="@(() => ShowImageDialog(context.Image))" />
+                    </MudTooltip>
+                    
+                </MudTd>
+
+                <MudTd DataLabel="Candidate Name">
+                    @context.Name
+                </MudTd>
+
+                <MudTd DataLabel="Total">
+                    @context.Total
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+    else
+    {
+        <MudCard>
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="200px" />
+            <MudCardContent>
+                <MudSkeleton Width="30%" Height="42px;" />
+                <MudSkeleton Width="80%" />
+                <MudSkeleton Width="100%" />
+            </MudCardContent>
+            <MudCardActions>
+                <MudSkeleton Width="64px" Height="40px" Class="ml-2" />
+                <MudSkeleton Width="105px" Height="40px" Class="ml-3" />
+            </MudCardActions>
+        </MudCard>
+    }
+</MudPaper>
+
+
+
+
+
+
+@code {
+
+    [Inject] public NavigationManager navMan { get; set; }
+
+    MudBlazor.Color clor = MudBlazor.Color.Dark;
+    CandidateResults[] candidateList;
+    VoterTurn[] voterTurns;
+    Voting voting = new();
+    string param = "";
+    [Parameter] public string ImageSrc { get; set; }
+
+  
+    bool loading = false;
+
+
+    object[] data1;
+
+    readonly BarConfig config1 = new BarConfig
+    {
+        XField = "value",
+        YField = "label",
+        Height = 200,
+        Width = 250,
+        IsGroup = true,
+        SeriesField = "type",
+        Color = new[] { "#1383ab", "c52125" },
+        Label = new BarViewConfigLabel()
+    };
+
+    private TableGroupDefinition<CandidateResults> _groupDefinition = new()
+    {
+        GroupName = "Category",
+        Indentation = false,
+        Expandable = false,
+        Selector = (e) => e.CategoryName
+    };
+
+    void votir()
+    {
+        navMan.NavigateTo("/voter");
+    }
+
+    private IEnumerable<CandidateResults> Elements = new List<CandidateResults>();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // await GetCategory();
+
+            await GetCandidate().ConfigureAwait(false);
+            await GetTurnout().ConfigureAwait(false);
+        }
+    }
+
+
+    private async Task ShowImageDialog(byte[] imageBytes)
+    {
+        string imageSrc = imageBytes != null
+            ? $"data:image/png;base64,{Convert.ToBase64String(imageBytes)}"
+            : "profile.png";
+
+        var parameters = new DialogParameters
+        {
+            { "ImageSrc", imageSrc }
+        };
+    }
+
+
+    async Task GetCandidate()
+    {
+
+        try
+        {
+            candidateList = await _httpClient.GetFromJsonAsync<CandidateResults[]>($"api/VotingSystem/VosteResults");
+
+            object[] candidatesdata = new object[candidateList.Count()];
+
+            int i = 0;
+
+            foreach (var item in candidateList)
+            {
+                candidatesdata[i] = new { label = item.Name, type = $"Total Votes", value = Convert.ToInt32(item.Total) };
+                i++;
+            }
+
+            data1 = candidatesdata;
+        }
+        catch (Exception)
+        {
+
+            // throw;
+        }
+        finally
+        {
+            await GetTurnout().ConfigureAwait(false);
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    async Task GetTurnout()
+    {
+
+        try
+        {
+            voterTurns = await _httpClient.GetFromJsonAsync<VoterTurn[]>($"api/VotingSystem/VoterTurns");
+
+
+        }
+        catch (Exception)
+        {
+
+            // throw;
+        }
+        finally
+        {
+
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+}

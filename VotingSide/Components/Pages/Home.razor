@@ -1,0 +1,206 @@
+﻿@page "/"
+@using Model.Shared
+@using AntDesign
+@inject HttpClient http
+@inject NavigationManager navigation
+
+
+<html>
+
+<head>
+	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+	<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/0.97.5/css/materialize.min.css">
+	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/ant-design-blazor@latest/dist/ant-design-blazor.min.css" rel="stylesheet" />
+	<link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+
+	<style>
+
+		main {
+			flex: 1 0 auto;
+		}
+
+		.body {
+			background-image: url('1212.jpg');
+		}
+
+
+		.container .z-depth-1 {
+			border-radius: 10px;
+			background: white;
+			box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+		}
+
+
+		.input-field input[type=date]:focus + label,
+		.input-field input[type=text]:focus + label,
+		.input-field input[type=email]:focus + label,
+		.input-field input[type=password]:focus + label {
+			color: #e91e63;
+		}
+
+		.input-field input[type=date]:focus,
+		.input-field input[type=text]:focus,
+		.input-field input[type=email]:focus,
+		.input-field input[type=password]:focus {
+			border-bottom: 2px solid #e91e63;
+			box-shadow: none;
+		}
+
+		.input-field i.material-icons.prefix {
+			color: #4a89dc;
+		}
+
+		.input-field input {
+			font-size: 16px;
+		}
+
+
+		h5 {
+			color: #4a89dc;
+			font-family: 'Bookman Old Style'; 
+		}
+
+
+		.login-title {
+			font-size: 30px;
+			font-weight: 750;
+			color: #C8E6C9;
+			margin-bottom: 30px;
+		}
+		/* END */
+
+		.gradient-border {
+			
+			position: relative;
+			background-color: white;
+			padding: 50px 50px;
+			border-radius: 12px;
+			z-index: 1;
+			overflow: hidden;
+			box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+		}
+
+			.gradient-border::before {
+				content: "";
+				position: absolute;
+				top: -2px;
+				left: -2px;
+				right: -2px;
+				bottom: -2px;
+				z-index: -1;
+				background: linear-gradient(135deg, #00838F, #43A047);
+				border-radius: 14px;}
+
+	
+	</style>
+</head>
+
+
+<body style="margin: 0; height: 100vh; background: radial-gradient(circle, #43A047, #00838F);">
+  <main style="display: flex; align-items: center; justify-content: center; height: 100%;">
+    <div style="max-width: 400px; width: 100%; text-align: center;">
+     
+       
+        <div style="margin-bottom: 20px;">
+          <img src="css/BESTLOGO.png" alt="Logo" style="height: 70px;" />
+        </div>
+        <h2 class="login-title">ADMIN LOGIN</h2>
+        
+     
+
+				<br />
+				<div class="gradient-border">
+
+					<form method="post">
+						<!-- Username Field -->
+						<div class="row">
+							<div class="input-field col s12">
+								<i class="material-icons prefix" style="color: #C8E6C9;">account_circle</i>
+								<input type="text" @bind="username" id="username" style="color: #FFFF;" />
+								<label for="username" class="active" style="color: #E0F2F1;">Username</label>
+							</div
+						</div>
+
+						<!-- Password Field -->
+						<div class="row" style="position: relative;">
+							<div class="input-field col s12">
+								<i class="material-icons prefix" style="color: #C8E6C9;">lock</i>
+								<input id="password" type="@(showpassword ? "text" : "password")" @bind="pwd" style="color: #FFFF;" />
+								<label for="password" class="active" style="color: #E0F2F1;">Password</label>
+								<i class="material-icons" @onclick="TogglePasswordVisibility"
+								   style="cursor: pointer; position: absolute; right: 10px; top: 18px; color: #C8E6C9;">
+									@(showpassword ? "visibility_off" : "visibility")
+								</i>
+							</div>
+						</div>
+
+						<!-- Divider Line -->
+						@* <div style="height: 1px; background-color: #BBDEFB; margin: 20px 0;"></div> *@
+
+						<!-- Login Button -->
+						<div class="row">
+							<button type="button" @onclick="Login" class="col s12 btn btn-large waves-effect"
+									style="background-color: transparent; border: 2px solid #C8E6C9; color: #FFFFFF;">
+								LOGIN
+							</button>
+						</div>
+					</form>
+				</div>
+			</div>
+		<div class="section"></div>
+		<div class="section"></div>
+	</main>
+
+	<!-- Materialize JS (if you're still using it) -->
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.2.1/jquery.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/0.97.5/js/materialize.min.js"></script>
+</body>
+
+
+
+
+</html>
+
+
+
+
+@code {
+	string pwd = "1234";
+	private bool showpassword = false; // Initially, password is hidden.
+	string username = "user";
+
+	private void TogglePasswordVisibility()
+	{
+		// Toggle the visibility of the password.
+		showpassword = !showpassword;
+	}
+
+
+	async Task Login()
+	{
+		try
+		{
+			var ret = await http.GetFromJsonAsync<List<Account>>($"api/VotingSystem?username={username}&pwd={pwd}");
+
+			if (ret.Count > 0)
+			{
+				navigation.NavigateTo("/main");
+			}
+			else
+			{
+
+			}
+		}
+		catch (Exception ex)
+		{
+			//throw;
+		}
+	}
+
+
+
+}
+
+
+

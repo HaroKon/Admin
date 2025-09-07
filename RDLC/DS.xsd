@@ -1,0 +1,59 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<xs:schema id="DS" targetNamespace="http://tempuri.org/DS.xsd" xmlns:mstns="http://tempuri.org/DS.xsd" xmlns="http://tempuri.org/DS.xsd" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" xmlns:msprop="urn:schemas-microsoft-com:xml-msprop" attributeFormDefault="qualified" elementFormDefault="qualified">
+  <xs:annotation>
+    <xs:appinfo source="urn:schemas-microsoft-com:xml-msdatasource">
+      <DataSource DefaultConnectionIndex="0" FunctionsComponentName="QueriesTableAdapter" Modifier="AutoLayout, AnsiClass, Class, Public" SchemaSerializationMode="IncludeSchema" xmlns="urn:schemas-microsoft-com:xml-msdatasource">
+        <Connections />
+        <Tables />
+        <Sources />
+      </DataSource>
+    </xs:appinfo>
+  </xs:annotation>
+  <xs:element name="DS" msdata:IsDataSet="true" msdata:UseCurrentLocale="true" msprop:Generator_UserDSName="DS" msprop:EnableTableAdapterManager="true" msprop:Generator_DataSetName="DS">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="tblselectedlist" msprop:Generator_RowEvHandlerName="tblselectedlistRowChangeEventHandler" msprop:Generator_RowDeletedName="tblselectedlistRowDeleted" msprop:Generator_RowDeletingName="tblselectedlistRowDeleting" msprop:Generator_RowEvArgName="tblselectedlistRowChangeEvent" msprop:Generator_TablePropName="tblselectedlist" msprop:Generator_RowChangedName="tblselectedlistRowChanged" msprop:Generator_UserTableName="tblselectedlist" msprop:Generator_RowChangingName="tblselectedlistRowChanging" msprop:Generator_RowClassName="tblselectedlistRow" msprop:Generator_TableClassName="tblselectedlistDataTable" msprop:Generator_TableVarName="tabletblselectedlist">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="CandidateID" msdata:Caption="DataColumn1" msprop:Generator_ColumnPropNameInTable="CandidateIDColumn" msprop:Generator_ColumnPropNameInRow="CandidateID" msprop:Generator_UserColumnName="CandidateID" msprop:Generator_ColumnVarNameInTable="columnCandidateID" type="xs:string" minOccurs="0" />
+              <xs:element name="CandidateName" msdata:Caption="DataColumn1" msprop:Generator_ColumnPropNameInTable="CandidateNameColumn" msprop:Generator_ColumnPropNameInRow="CandidateName" msprop:Generator_UserColumnName="CandidateName" msprop:Generator_ColumnVarNameInTable="columnCandidateName" type="xs:string" minOccurs="0" />
+              <xs:element name="CanNo" msprop:Generator_ColumnPropNameInTable="CanNoColumn" msprop:Generator_ColumnPropNameInRow="CanNo" msprop:Generator_UserColumnName="CanNo" msprop:Generator_ColumnVarNameInTable="columnCanNo" type="xs:string" minOccurs="0" />
+              <xs:element name="CategoryName" msprop:Generator_ColumnPropNameInTable="CategoryNameColumn" msprop:Generator_ColumnPropNameInRow="CategoryName" msprop:Generator_UserColumnName="CategoryName" msprop:Generator_ColumnVarNameInTable="columnCategoryName" type="xs:string" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="tblvoter" msprop:Generator_RowEvHandlerName="tblvoterRowChangeEventHandler" msprop:Generator_RowDeletedName="tblvoterRowDeleted" msprop:Generator_RowDeletingName="tblvoterRowDeleting" msprop:Generator_RowEvArgName="tblvoterRowChangeEvent" msprop:Generator_TablePropName="tblvoter" msprop:Generator_RowChangedName="tblvoterRowChanged" msprop:Generator_UserTableName="tblvoter" msprop:Generator_RowChangingName="tblvoterRowChanging" msprop:Generator_RowClassName="tblvoterRow" msprop:Generator_TableClassName="tblvoterDataTable" msprop:Generator_TableVarName="tabletblvoter">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="FirstName" msdata:Caption="DataColumn1" msprop:Generator_ColumnPropNameInTable="FirstNameColumn" msprop:Generator_ColumnPropNameInRow="FirstName" msprop:Generator_UserColumnName="FirstName" msprop:Generator_ColumnVarNameInTable="columnFirstName" type="xs:string" minOccurs="0" />
+              <xs:element name="MiddleName" msdata:Caption="DataColumn1" msprop:Generator_ColumnPropNameInTable="MiddleNameColumn" msprop:Generator_ColumnPropNameInRow="MiddleName" msprop:Generator_UserColumnName="MiddleName" msprop:Generator_ColumnVarNameInTable="columnMiddleName" type="xs:string" minOccurs="0" />
+              <xs:element name="LastName" msprop:Generator_ColumnPropNameInTable="LastNameColumn" msprop:Generator_ColumnPropNameInRow="LastName" msprop:Generator_UserColumnName="LastName" msprop:Generator_ColumnVarNameInTable="columnLastName" type="xs:string" minOccurs="0" />
+              <xs:element name="Ext" msdata:Caption="LastName" msprop:Generator_ColumnPropNameInTable="ExtColumn" msprop:Generator_ColumnPropNameInRow="Ext" msprop:Generator_UserColumnName="Ext" msprop:Generator_ColumnVarNameInTable="columnExt" type="xs:string" minOccurs="0" />
+              <xs:element name="Address" msdata:Caption="LastName" msprop:Generator_ColumnPropNameInTable="AddressColumn" msprop:Generator_ColumnPropNameInRow="Address" msprop:Generator_UserColumnName="Address" msprop:Generator_ColumnVarNameInTable="columnAddress" type="xs:string" minOccurs="0" />
+              <xs:element name="IsVote" msdata:Caption="LastName" msprop:Generator_ColumnPropNameInTable="IsVoteColumn" msprop:Generator_ColumnPropNameInRow="IsVote" msprop:Generator_UserColumnName="IsVote" msprop:Generator_ColumnVarNameInTable="columnIsVote" type="xs:string" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="tblcandidate" msprop:Generator_RowEvHandlerName="tblcandidateRowChangeEventHandler" msprop:Generator_RowDeletedName="tblcandidateRowDeleted" msprop:Generator_RowDeletingName="tblcandidateRowDeleting" msprop:Generator_RowEvArgName="tblcandidateRowChangeEvent" msprop:Generator_TablePropName="tblcandidate" msprop:Generator_RowChangedName="tblcandidateRowChanged" msprop:Generator_UserTableName="tblcandidate" msprop:Generator_RowChangingName="tblcandidateRowChanging" msprop:Generator_RowClassName="tblcandidateRow" msprop:Generator_TableClassName="tblcandidateDataTable" msprop:Generator_TableVarName="tabletblcandidate">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="CandidateName" msdata:Caption="DataColumn1" msprop:Generator_ColumnPropNameInTable="CandidateNameColumn" msprop:Generator_ColumnPropNameInRow="CandidateName" msprop:Generator_UserColumnName="CandidateName" msprop:Generator_ColumnVarNameInTable="columnCandidateName" type="xs:string" minOccurs="0" />
+              <xs:element name="CanNo" msdata:Caption="DataColumn1" msprop:Generator_ColumnPropNameInTable="CanNoColumn" msprop:Generator_ColumnPropNameInRow="CanNo" msprop:Generator_UserColumnName="CanNo" msprop:Generator_ColumnVarNameInTable="columnCanNo" type="xs:string" minOccurs="0" />
+              <xs:element name="CategoryID" msprop:Generator_ColumnPropNameInTable="CategoryIDColumn" msprop:Generator_ColumnPropNameInRow="CategoryID" msprop:Generator_UserColumnName="CategoryID" msprop:Generator_ColumnVarNameInTable="columnCategoryID" type="xs:string" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="tblcandidateresults" msprop:Generator_RowClassName="tblcandidateresultsRow" msprop:Generator_RowEvHandlerName="tblcandidateresultsRowChangeEventHandler" msprop:Generator_RowDeletedName="tblcandidateresultsRowDeleted" msprop:Generator_RowDeletingName="tblcandidateresultsRowDeleting" msprop:Generator_RowEvArgName="tblcandidateresultsRowChangeEvent" msprop:Generator_TablePropName="tblcandidateresults" msprop:Generator_RowChangedName="tblcandidateresultsRowChanged" msprop:Generator_UserTableName="tblcandidateresults" msprop:Generator_RowChangingName="tblcandidateresultsRowChanging" msprop:Generator_TableClassName="tblcandidateresultsDataTable" msprop:Generator_TableVarName="tabletblcandidateresults">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="CanNo" msprop:Generator_UserColumnName="CanNo" msprop:Generator_ColumnPropNameInTable="CanNoColumn" msprop:Generator_ColumnPropNameInRow="CanNo" msprop:Generator_ColumnVarNameInTable="columnCanNo" type="xs:string" minOccurs="0" />
+              <xs:element name="CategoryName" msprop:Generator_UserColumnName="CategoryName" msprop:Generator_ColumnPropNameInTable="CategoryNameColumn" msprop:Generator_ColumnPropNameInRow="CategoryName" msprop:Generator_ColumnVarNameInTable="columnCategoryName" type="xs:string" minOccurs="0" />
+              <xs:element name="Name" msprop:Generator_ColumnPropNameInRow="Name" msprop:Generator_ColumnPropNameInTable="NameColumn" msprop:Generator_ColumnVarNameInTable="columnName" msprop:Generator_UserColumnName="Name" type="xs:string" minOccurs="0" />
+              <xs:element name="Total" msdata:Caption="Name" msprop:Generator_ColumnPropNameInRow="Total" msprop:Generator_ColumnPropNameInTable="TotalColumn" msprop:Generator_ColumnVarNameInTable="columnTotal" msprop:Generator_UserColumnName="Total" type="xs:string" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

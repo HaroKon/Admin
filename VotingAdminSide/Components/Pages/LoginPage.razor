@@ -1,0 +1,97 @@
+﻿@page "/login"
+
+@layout LoginLayout
+
+@using System.Net.Http.Json
+@inject HttpClient http
+@inject NavigationManager navigation
+@inject ISnackbar Snackbar
+
+
+<MudGrid Style="height: 105vh; overflow: hidden;">
+   
+    <MudItem xs="12" md="6" Style="background-color: #2C2D99; display: flex; justify-content: center; align-items: center;">
+        <img src="images/vote.png" alt="Fingerprint" style="max-width: 300px; width: 100%;" />
+    </MudItem>
+
+    
+    <MudItem xs="12" md="6" Style="display: flex; justify-content: center; align-items: center; background-color: white;">
+        <MudPaper Elevation="0" Style="max-width: 400px; width: 100%; padding: 32px;">
+
+          
+            <div style="display: flex; justify-content: center; margin-bottom: 16px;">
+                <img src="images/BESTLOGO.png" alt="Logo" style="max-height: 80px;" />
+            </div>
+
+
+            <MudText Typo="Typo.h6" Align="Align.Center" Class="mb-4" Color="MudBlazor.Color.Primary">Voting Login:</MudText>
+
+            <MudForm>
+                <MudTextField Label="Username"
+                              @bind-Value="username"
+                              Variant="Variant.Outlined"
+                              FullWidth="true"
+                              Class="mb-3" />
+
+                <MudTextField Label="Password"
+                              @bind-Value="pwd"
+                              Variant="Variant.Outlined"
+                              InputType="@(_showPassword? MudBlazor.InputType.Text: MudBlazor.InputType.Password)"
+                              FullWidth="true"
+                              Adornment="Adornment.End"
+                              AdornmentIcon="@(_showPassword? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                              OnAdornmentClick="TogglePasswordVisibility"
+                              Class="mb-4" />
+
+                <MudButton Variant="Variant.Filled"
+                           Color="MudBlazor.Color.Primary"
+                           FullWidth="true"
+                           OnClick="Login">
+                    Login
+                </MudButton>
+            </MudForm>
+
+           @*  <MudText Align="Align.Center" Class="mt-4" Style="font-size: 14px;">
+                Don't have an account?
+                <MudLink Href="/register" Color="MudBlazor.Color.Primary">Register</MudLink>
+            </MudText> *@
+
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    string username = "user";
+    string pwd = "1234";
+    bool _showPassword = false;
+
+    void TogglePasswordVisibility()
+    {
+        _showPassword = !_showPassword;
+    }
+
+    async Task Login()
+    {
+        try
+        {
+            var ret = await http.GetFromJsonAsync<List<Account>>($"api/VotingSystem/UserLogin?username={username}&pwd={pwd}");
+
+            if (ret != null && ret.Count > 0)
+            {
+                Snackbar.Add("Login successful!", MudBlazor.Severity.Success);
+                navigation.NavigateTo("/dashboard");
+            }
+            else
+            {
+                Snackbar.Add("Invalid username or password", MudBlazor.Severity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add("An error occurred during login.", MudBlazor.Severity.Error);
+        }
+    }
+
+}
+
+

@@ -1,0 +1,290 @@
+﻿@page "/candidate"
+
+@inject HttpClient _httpClient
+@inject ISnackbar Snackbar
+@using System.Reflection
+@inject IJSRuntime JSRuntime
+<br />
+<br />
+<br />
+<PageHeader Class="site-page-header" Title="Candidate Entry" />
+
+<MudPaper Style="margin:5px;" Elevation="2">
+    <div style="margin: 5px;">
+        <br />
+        <MudGrid Spacing="1">
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="candidate.CandidateID" ReadOnly Label="Unique Identifier" Variant="Variant.Outlined" Margin="Margin.Dense"></MudTextField>
+                <MudTextField @bind-Value="candidate.CandidateName" Label="Candidate Name" Variant="Variant.Outlined" Margin="Margin.Dense"></MudTextField>
+                <MudNumericField @bind-Value="candidate.CanNo" Label="Candidate No" Variant="Variant.Outlined" Margin="Margin.Dense"></MudNumericField>
+                <MudAutocomplete Label="Category" T="Category" @bind-Value="_value"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
+                                 SearchFunc="Search"
+                                 ToStringFunc="@(e=> e==null?null : $"{e.CategoryName}")"
+                                 Clearable="true"
+                                 Modal="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <div style="text-align:center;">
+                    <img style="margin-bottom:5px; margin-top: 5px; border-radius:50%;" width="80" height="80" src="@src" />
+                    <MudFileUpload T="IBrowserFile" OnFilesChanged="UploadFiles">
+                        <ActivatorContent>
+                            <MudButton Variant="Variant.Filled" Color="MudBlazor.Color.Primary">Single File</MudButton>
+                        </ActivatorContent>
+                        <SelectedTemplate>
+                            @if (context != null)
+                            {
+                                <MudText>@context.Name</MudText>
+                            }
+                            else
+                            {
+                                <MudText>No File</MudText>
+                            }
+                        </SelectedTemplate>
+                    </MudFileUpload>
+                </div>
+                <br /><br />
+                <div style="text-align: right;">
+                    <MudButton Variant="Variant.Outlined" OnClick="SaveCandidate" StartIcon="@Icons.Material.Filled.Save" Color="@MudBlazor.Color.Info" Size="Size.Small">Save</MudButton>
+                    <MudButton Variant="Variant.Outlined" OnClick="Cancel" StartIcon="@Icons.Material.Filled.Cancel" Color="@MudBlazor.Color.Warning" Size="Size.Small">Cancel</MudButton>
+                </div>
+            </MudItem>
+        </MudGrid>
+        <br />
+    </div>
+</MudPaper>
+
+<MudPaper Style="margin: 5px;" Elevation="2">
+    <div style="margin: 5px;">
+        <br />
+        <Search @bind-Value="param" Placeholder="input search text" OnSearch="GetCandidate" EnterButton="true" />
+        <MudButton Color="MudBlazor.Color.Primary" OnClick="download">DOWNLOAD</MudButton>
+
+        <br /><br />
+        @if (candidateList != null)
+        {
+            <MudTable Items="@candidateList" Hover="true" Breakpoint="Breakpoint.Sm" FixedHeader="@fixed_header" FixedFooter="@fixed_footer" Height="@(fixed_header || fixed_footer ? "300px" : "")">
+                <HeaderContent>
+                    <MudTh>Image</MudTh>
+                    <MudTh>Candidate</MudTh>
+                    <MudTh>No.</MudTh>
+                    <MudTh>Category</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Image">
+                        <MudTooltip Text="Click to View">
+                            <img src="@(context.Image != null ? $"data:image/png;base64,{Convert.ToBase64String(context.Image)}" : "profile.png")"
+                                 width="50" height="50"
+                                 style="border-radius:50%; cursor:pointer; transition: 0.3s ease-in-out;"
+                                 onmouseover="this.style.transform='scale(1.2)'"
+                                 onmouseout="this.style.transform='scale(1)'" />
+                        </MudTooltip>
+                    </MudTd>
+                    <MudTd DataLabel="Candidate">@context.CandidateName</MudTd>
+                    <MudTd DataLabel="No.">@context.CanNo</MudTd>
+                    <MudTd DataLabel="Category">@context.CategoryName</MudTd>
+                    <MudTd DataLabel="Action">
+                        <MudFab OnClick="(() => EditData(context.CandidateID))" Color="MudBlazor.Color.Default" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Edit" />
+
+
+
+                    </MudTd>
+
+
+                </RowTemplate>
+                <PagerContent>
+                    <MudTablePager />
+                </PagerContent>
+            </MudTable>
+            <br />
+        }
+    </div>
+</MudPaper>
+
+@code {
+    bool fixed_header = true;
+    bool fixed_footer = false;
+
+    Category[] categoriesList;
+    private Category _value;
+    static byte[] bytes;
+    string opeartion = "save";
+    IList<IBrowserFile> files = new List<IBrowserFile>();
+    string src = (bytes == null) ? "profile.png" : $"data:images;base64,{Convert.ToBase64String(bytes)}";
+    Candidate candidate = new Candidate();
+    Candidate[] candidateList;
+    string param = "";
+    private List<IBrowserFile> loadedFiles = [];
+    private long maxFileSize = 1024 * 1000;
+    private int maxAllowedFiles = 3;
+    private bool isLoading;
+
+    [Parameter]
+    public string candidates { get; set; }
+
+
+    private async Task GetCategory()
+    {
+        try
+        {
+            var data = (param == "") ? "none" : param;
+            categoriesList = await _httpClient.GetFromJsonAsync<Category[]>($"api/Category/CategoryList?p={data}");
+            StateHasChanged();
+        }
+        catch (Exception) { }
+    }
+
+    private async Task<IEnumerable<Category>> Search(string value, CancellationToken token)
+    {
+        if (string.IsNullOrEmpty(value)) return categoriesList.ToList();
+        return categoriesList.Where(x => x.CategoryName.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+    }
+
+    private async void UploadFiles(InputFileChangeEventArgs args)
+    {
+        isLoading = true;
+        try
+        {
+            MemoryStream ms = new MemoryStream();
+            await args.File.OpenReadStream(maxFileSize).CopyToAsync(ms);
+            bytes = ms.ToArray();
+            src = (bytes == null) ? "profile.png" : $"data:images;base64,{Convert.ToBase64String(bytes)}";
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"{ex.Message}", MudBlazor.Severity.Warning);
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            candidate = new();
+            await GetCandidate();
+            await GetCategory();
+        }
+    }
+
+    private void Cancel()
+    {
+        candidate = new();
+        opeartion = "save";
+        bytes = null;
+        src = (bytes == null) ? "profile.png" : $"data:images;base64,{Convert.ToBase64String(bytes)}";
+    }
+
+    private async Task SaveCandidate()
+    {
+        try
+        {
+            if (candidate.CandidateID == "")
+                candidate.CandidateID = Guid.NewGuid().ToString();
+
+            candidate.CategoryID = _value.CategoryID;
+            candidate.Image = bytes;
+
+            var json = await _httpClient.PostAsJsonAsync($"api/Candidate/CandidateSave", candidate);
+            if (json.IsSuccessStatusCode)
+            {
+                candidate = new();
+                opeartion = "save";
+                Snackbar.Add("Successfully saved!", MudBlazor.Severity.Success);
+            }
+        }
+        catch (Exception) { }
+        finally
+        {
+            opeartion = "save";
+            await GetCandidate();
+        }
+    }
+
+    private async Task GetCandidate()
+    {
+        try
+        {
+            var data = (param == "") ? "none" : param;
+            candidateList = await _httpClient.GetFromJsonAsync<Candidate[]>($"api/Candidate/CandidateList?p={data}");
+            StateHasChanged();
+        }
+        catch (Exception) { }
+    }
+
+    void EditData(string id)
+    {
+        try
+        {
+            var dd = candidateList.Where(s => s.CandidateID == id);
+            var categorydata = dd.ToArray();
+
+            var ret = categoriesList.Where(x => x.CategoryID.Contains(categorydata[0].CategoryID, StringComparison.InvariantCultureIgnoreCase));
+            foreach (var item in ret)
+            {
+                _value = new Category
+                {
+                    CategoryID = item.CategoryID,
+                    CategoryName = item.CategoryName,
+                    NumOfOfficerToBeVoted = item.NumOfOfficerToBeVoted
+                };
+            }
+
+            candidate.CandidateID = categorydata[0].CandidateID;
+            candidate.CandidateName = categorydata[0].CandidateName;
+            candidate.CanNo = categorydata[0].CanNo;
+            candidate.CategoryID = categorydata[0].CategoryID;
+            candidate.CategoryName = categorydata[0].CategoryName;
+            bytes = categorydata[0].Image;
+
+            src = (bytes == null) ? "profile.png" : $"data:images;base64,{Convert.ToBase64String(bytes)}";
+        }
+        catch (Exception) { }
+        finally
+        {
+            opeartion = "update";
+            StateHasChanged();
+        }
+    }
+
+    private async Task download()
+    {
+
+        try
+        {
+            using var report = new LocalReport();
+
+            var parameters = new[] { new ReportParameter("candidates", "Jannly Gwapo 2/2020") };
+
+            using var stream = await FileSystem.OpenAppPackageFileAsync("CandidateList.rdlc");
+
+            report.LoadReportDefinition(stream);
+
+
+            report.DataSources.Add(new ReportDataSource("DataSet1", candidateList));
+
+            report.SetParameters(parameters);
+            var pdf = report.Render("EXCELOPENXML");
+
+            await JSRuntime.InvokeVoidAsync("downloadFile", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(pdf), $"{candidates}.pdf");
+
+        }
+        catch (Exception ex)
+        {
+
+
+        }
+        finally
+        {
+
+        }
+
+    }
+
+}

@@ -1,0 +1,76 @@
+﻿@* @inherits LayoutComponentBase
+
+<MudLayout>
+    <MudAppBar>
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="@MudBlazor.Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
+        My Application
+        <MudSpacer />
+        <MudIconButton Icon="@Icons.Material.Outlined.Logout" @onclick="LogoutButton" Color="@MudBlazor.Color.Inherit" />
+    </MudAppBar>
+    <MudDrawer @bind-Open="@_drawerOpen">
+        <NavMenu/>
+    </MudDrawer>
+    <MudMainContent>
+        @Body
+    </MudMainContent>
+</MudLayout>
+@code {
+    bool _drawerOpen = true;
+    [Inject] public NavigationManager navMan { get; set; }
+
+    void LogoutButton()
+    {
+        navMan.NavigateTo("/login");
+    }
+
+    void DrawerToggle()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+}
+ *@
+
+@inherits LayoutComponentBase
+
+<MudLayout>
+    <!-- TOPBAR -->
+    <MudAppBar Class="topbar-gradient" Elevation="2">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu"
+                       Color="@MudBlazor.Color.Inherit"
+                       Edge="Edge.Start"
+                       OnClick="@((e) => DrawerToggle())" />
+
+        <MudText Typo="Typo.h6" Class="app-title">E-Voting Sys</MudText>
+
+        <MudSpacer />
+
+        <MudIconButton Icon="@Icons.Material.Outlined.Logout"
+                       @onclick="LogoutButton"
+                       Color="@MudBlazor.Color.Inherit" />
+    </MudAppBar>
+
+    <!-- SIDEBAR -->
+    <MudDrawer @bind-Open="@_drawerOpen" Class="sidebar-gradient" Elevation="2" Width="250px">
+        <NavMenu />
+    </MudDrawer>
+
+    <!-- MAIN CONTENT -->
+    <MudMainContent Class="main-content">
+        @Body
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    bool _drawerOpen = true;
+    [Inject] public NavigationManager navMan { get; set; }
+
+    void LogoutButton()
+    {
+        navMan.NavigateTo("/login");
+    }
+
+    void DrawerToggle()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+}

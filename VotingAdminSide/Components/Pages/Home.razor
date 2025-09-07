@@ -1,0 +1,15 @@
+﻿@page "/"
+
+<h1>Hello, world!</h1>
+
+Welcome to your new app.
+
+@code{
+
+    [Inject] public NavigationManager navMan { get; set; }
+   
+    protected override void OnInitialized()
+    {
+        navMan.NavigateTo("/login");
+    }
+}

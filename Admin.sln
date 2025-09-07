@@ -1,0 +1,69 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.13.35931.197
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Admin", "Admin\Admin.csproj", "{38DECB00-052B-4AAE-A4CB-85F8F1ED1B2D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VotingSide", "VotingSide\VotingSide.csproj", "{AB33AFB5-E131-4F3D-88A8-FF8A7777C4DE}"
+EndProject
+Project("{D954291E-2A0B-460D-934E-DC6B0785DB48}") = "Model.Shared", "Model.Shared\Model.Shared.shproj", "{3669402D-A596-4854-8002-1BAEE76B6033}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MudAntSample", "..\MudAntSample\MudAntSample\MudAntSample.csproj", "{CEA3C174-0A9E-FC3D-8F0E-7D32B0DC21E4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VotingAdminSide", "VotingAdminSide\VotingAdminSide.csproj", "{ED7134AD-3303-4987-B2D9-30CF60A90918}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BlazorVoting", "BlazorVoting\BlazorVoting.csproj", "{E02EB99B-46FD-4FDE-B38A-71DF511234FD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RDLC", "RDLC\RDLC.csproj", "{6C3A223A-590C-4661-B341-F353085170A0}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{38DECB00-052B-4AAE-A4CB-85F8F1ED1B2D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{38DECB00-052B-4AAE-A4CB-85F8F1ED1B2D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{38DECB00-052B-4AAE-A4CB-85F8F1ED1B2D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{38DECB00-052B-4AAE-A4CB-85F8F1ED1B2D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AB33AFB5-E131-4F3D-88A8-FF8A7777C4DE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AB33AFB5-E131-4F3D-88A8-FF8A7777C4DE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AB33AFB5-E131-4F3D-88A8-FF8A7777C4DE}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{AB33AFB5-E131-4F3D-88A8-FF8A7777C4DE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AB33AFB5-E131-4F3D-88A8-FF8A7777C4DE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AB33AFB5-E131-4F3D-88A8-FF8A7777C4DE}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{CEA3C174-0A9E-FC3D-8F0E-7D32B0DC21E4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CEA3C174-0A9E-FC3D-8F0E-7D32B0DC21E4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CEA3C174-0A9E-FC3D-8F0E-7D32B0DC21E4}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{CEA3C174-0A9E-FC3D-8F0E-7D32B0DC21E4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CEA3C174-0A9E-FC3D-8F0E-7D32B0DC21E4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CEA3C174-0A9E-FC3D-8F0E-7D32B0DC21E4}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{ED7134AD-3303-4987-B2D9-30CF60A90918}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ED7134AD-3303-4987-B2D9-30CF60A90918}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ED7134AD-3303-4987-B2D9-30CF60A90918}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{ED7134AD-3303-4987-B2D9-30CF60A90918}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ED7134AD-3303-4987-B2D9-30CF60A90918}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ED7134AD-3303-4987-B2D9-30CF60A90918}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{E02EB99B-46FD-4FDE-B38A-71DF511234FD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E02EB99B-46FD-4FDE-B38A-71DF511234FD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E02EB99B-46FD-4FDE-B38A-71DF511234FD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E02EB99B-46FD-4FDE-B38A-71DF511234FD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6C3A223A-590C-4661-B341-F353085170A0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6C3A223A-590C-4661-B341-F353085170A0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6C3A223A-590C-4661-B341-F353085170A0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6C3A223A-590C-4661-B341-F353085170A0}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {32F22B3C-2418-4DD6-A7CE-4023415D8B60}
+	EndGlobalSection
+	GlobalSection(SharedMSBuildProjectFiles) = preSolution
+		Model.Shared\Model.Shared.projitems*{3669402d-a596-4854-8002-1baee76b6033}*SharedItemsImports = 13
+		Model.Shared\Model.Shared.projitems*{38decb00-052b-4aae-a4cb-85f8f1ed1b2d}*SharedItemsImports = 5
+		Model.Shared\Model.Shared.projitems*{e02eb99b-46fd-4fde-b38a-71df511234fd}*SharedItemsImports = 5
+		Model.Shared\Model.Shared.projitems*{ed7134ad-3303-4987-b2d9-30cf60a90918}*SharedItemsImports = 5
+	EndGlobalSection
+EndGlobal

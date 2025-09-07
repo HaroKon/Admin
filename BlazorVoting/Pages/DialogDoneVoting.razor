@@ -1,0 +1,329 @@
+﻿@inject HttpClient _httpClient
+@inject ISnackbar Snackbar
+@using System.Reflection
+@inject IJSRuntime JSRuntime
+@inject NavigationManager navigation
+@inject GlobalClass global
+
+<MudDialog>
+    <DialogContent>
+        <MudAlert Severity="MudBlazor.Severity.Warning" Variant="Variant.Filled">CONFIRMATION</MudAlert>
+        Are you sure done voting? (Note: The voter's code is only used once; after confirming, the voter's code will not be valid!)
+        <br />
+        <br />
+        <br />
+
+        @if (candidateList != null)
+        {
+
+            <MudTable Hover="true" Breakpoint="Breakpoint.Sm" Height="500px" FixedHeader="true"
+                      Items="@candidateList"
+                      Virtualize="true">
+         
+
+                <HeaderContent>
+                    <MudTh>Candidate No.</MudTh>
+                    <MudTh> Position</MudTh>
+                    <MudTh>Candidate Name</MudTh>
+                </HeaderContent>
+
+                <GroupHeaderTemplate>
+                    <MudTh Class="mud-table-cell-custom-group" colspan="5">
+                        <MudAlert Severity="MudBlazor.Severity.Success" Variant="Variant.Outlined" NoIcon="true" Class="my-2">
+
+                            @($"{context.Key}")
+
+                        </MudAlert>
+                    </MudTh>
+                </GroupHeaderTemplate>
+                <RowTemplate>
+                    <MudTd DataLabel="Candidate No.">
+                        <MudFab DropShadow="false" Label="@context.CanNo.ToString()" />
+                    </MudTd>
+                    <MudTd DataLabel="Position">
+                        @context.CategoryName
+                    </MudTd>
+                    <MudTd DataLabel="Candidate Name">
+                        @context.CandidateName
+                    </MudTd>
+                </RowTemplate>
+         
+            </MudTable>
+
+        }
+        else
+        {
+            <MudCard>
+                <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="200px" />
+                <MudCardContent>
+                    <MudSkeleton Width="30%" Height="42px;" />
+                    <MudSkeleton Width="80%" />
+                    <MudSkeleton Width="100%" />
+                </MudCardContent>
+                <MudCardActions>
+                    <MudSkeleton Width="64px" Height="40px" Class="ml-2" />
+                    <MudSkeleton Width="105px" Height="40px" Class="ml-3" />
+                </MudCardActions>
+            </MudCard>
+        }
+
+
+     
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="MudBlazor.Color.Primary" OnClick="DownloadReports">DOWNLOAD</MudButton>
+        <MudButton Color="MudBlazor.Color.Success" OnClick="Submit">DONE VOTING</MudButton>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+   
+    </DialogActions>
+</MudDialog>
+
+@code {
+
+    Candidate[] candidateList;
+    Voting voting = new();
+    private HubConnection? hubConnection;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter]
+    public string ContentText { get; set; }
+    string Val = "";
+
+    [Parameter]
+    public string CanList { get; set; }
+    public NavigationManager NavigationManager { get; set; }
+
+    private TableGroupDefinition<Candidate> _groupDefinition = new()
+    {
+        GroupName = "Category",
+        Indentation = false,
+        Expandable = false,
+        Selector = (e) => e.CategoryName.Split('-').GetValue(0)
+    };
+
+    private IEnumerable<Candidate> Elements = new List<Candidate>();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // await GetCategory();
+            await GetCandidateSelected().ConfigureAwait(false);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        hubConnection = new HubConnectionBuilder()
+            .WithUrl(NavigationManager.BaseUri + "callinghub")
+            .WithAutomaticReconnect()
+            .Build();
+
+
+        hubConnection.On<int>("ReceiveVoteUpdate", async (candidateId) =>
+        {
+
+            await GetCandidateSelected();
+
+            await InvokeAsync(StateHasChanged);
+        });
+
+        await GetCandidateSelected();
+        await hubConnection.StartAsync();
+    }
+
+    async Task GetCandidateSelected()
+    {
+
+        try
+        {
+            candidateList = await _httpClient.GetFromJsonAsync<Candidate[]>($"api/Candidate/Candidatelistvotingselected?p={global.GetVoters[0].VoterID}").ConfigureAwait(false);
+
+
+        }
+        catch (Exception)
+        {
+
+            // throw;
+        }
+        finally
+        {
+
+            await InvokeAsync(StateHasChanged);
+
+        }
+    }
+
+
+
+
+    private async Task RemoveSeleted(string canid)
+    {
+        try
+        {
+
+            // string voterid, string canid
+            var json = await _httpClient.GetStringAsync($"api/Candidate/CandidateRemoveFromtheList?voterid={global.GetVoters[0].VoterID}&canid={canid}");
+            if (json == "1")
+            {
+
+                var dd = from s in candidateList
+                         where s.CandidateID == canid
+                         select s;
+                var data = dd.ToArray();
+
+                var modelLisat = global.CandidateList.ToList();
+                modelLisat.Add(new Candidate
+                {
+                    CandidateID = data[0].CandidateID,
+                    CandidateName = data[0].CandidateName,
+                    CanNo = data[0].CanNo,
+                    CategoryID = data[0].CategoryID,
+                    CategoryName = data[0].CategoryName,
+                    Image = data[0].Image
+
+
+                }
+
+                );
+                global.CandidateList = modelLisat.ToArray();
+
+                var modelList = candidateList.ToList();
+                modelList.RemoveAll(row => row.CandidateID == canid);
+                candidateList = modelList.ToArray();
+                // Snackbar.Add($"{ret}", Severity.Info);
+                // var  data = JsonConvert.DeserializeObject<dynamic[]>(val);
+                //await _message.Success("Successfully saved!");
+            }
+
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+        finally
+        {
+            await InvokeAsync(StateHasChanged);
+            //await GetCategory();
+        }
+    }
+
+    private void Submit()
+    {
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+
+
+    private async Task DownloadReports()
+    {
+
+        //(string category, string acadyear, string course, string sem)
+
+        //
+
+        try
+        {
+            HttpResponseMessage json = await _httpClient.GetAsync($"api/Candidate/CandidatelistvotingselectedRerport?p={global.GetVoters[0].VoterID}").ConfigureAwait(false);
+
+            if (json.IsSuccessStatusCode)
+            {
+                string content = json.Content.ReadAsStringAsync().Result;
+
+
+
+                //call javascript function to download the file
+                //
+                //   await JSRuntime.InvokeVoidAsync("downloadFile", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", content, "document.docx");
+                await JSRuntime.InvokeVoidAsync("downloadFile", "application/pdf", content, $"{global.GetVoters[0].VoterID}.pdf");
+
+                //await JSRuntime.InvokeVoidAsync("downloadFile", "application/pdf", content, $"{acad}-{semester}.pdf");
+            }
+        }
+        catch (Exception ex)
+        {
+            
+        }
+       
+        await InvokeAsync(StateHasChanged);
+    }
+
+
+    private async Task download()
+    {
+
+        try
+        {
+            using var report = new LocalReport();
+
+            var parameters = new[] { new ReportParameter("CanList", "Jannly Gwapo 2/2020") };
+            var stream =  await _httpClient.GetStreamAsync("./report/SelectedCandidates.rdlc");
+
+
+            report.LoadReportDefinition(stream);
+        
+            
+            report.DataSources.Add(new ReportDataSource("DataSet1", candidateList));
+
+            report.SetParameters(parameters);
+            var pdf = report.Render("EXCELOPENXML");
+
+            await JSRuntime.InvokeVoidAsync("downloadFile", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(pdf), $"sample.pdf");
+
+        }
+        catch (Exception ex)
+        {
+
+        }
+        finally
+        {
+
+        }
+
+    }
+
+    // private async Task download()
+    // {
+    //     try
+    //     {
+    //         using var report = new LocalReport();
+
+    //         var parameters = new[] { new ReportParameter("sample", "Jannly Gwapo 2/2020") };
+
+    //         string rdlcPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Report", "SelectedCandidates.rdlc");
+
+    //         if (!System.IO.File.Exists(rdlcPath))
+    //         {
+    //             throw new FileNotFoundException("RDLC report not found at: " + rdlcPath);
+    //         }
+
+    //         using var stream = System.IO.File.OpenRead(rdlcPath);
+    //         report.LoadReportDefinition(stream);
+
+    //         report.DataSources.Add(new ReportDataSource("DataSet1", candidateList));
+    //         report.SetParameters(parameters);
+
+    //         var excel = report.Render("EXCELOPENXML");
+
+    //         await JSRuntime.InvokeVoidAsync("downloadFile",
+    //             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    //             Convert.ToBase64String(excel),
+    //             $"sample.xlsx");
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Console.WriteLine("Error generating report: " + ex.Message);
+    //     }
+    // }
+
+}

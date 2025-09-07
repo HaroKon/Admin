@@ -1,0 +1,233 @@
+﻿@inject HttpClient _httpClient
+@inject IMessageService _message
+
+
+
+<PageHeader Class="site-page-header" Title="@($"Running for ({categoryaname})")" />
+<div class="row">
+    <div class="col-sm-4">
+        <div class="pre">
+            <Text Type="@TextElementType.Secondary">Candidate UID</Text>
+            <Input ReadOnly Size="@InputSize.Large" @bind-Value="candidate.CandidateID" />
+            <br />
+            <Text Type="@TextElementType.Secondary">Candidate Name</Text>
+            <Input Size="@InputSize.Large" @bind-Value="candidate.CandidateName" />
+            <br />
+            <Text Type="@TextElementType.Secondary">Browse Image (Note: Image must not be exceeded to 1mb File Size.)</Text>
+            <br />
+            <InputFile OnChange="SingleUpload" />
+            <br />
+
+            <img style="margin-bottom:5px; margin-top: 5px;" width="80" height="80" src="@src" />
+            @* <Image Width="50" Src="@(data:images;base64,@System.Convert.ToBase64String(context.Image))" /> *@
+
+
+
+            <div style="text-align: right;">
+                <Button Type="@ButtonType.Primary" @onclick="SaveCandidate" Size="@ButtonSize.Large">SAVE</Button>
+                <Button Type="@ButtonType.Dashed" @onclick="Cancel" Size="@ButtonSize.Large">CANCEL</Button>
+            </div>
+
+        </div>
+    </div>
+    <div class="col-sm-8">
+        <div class="pre">
+            @if (candidateList != null)
+            {
+                <Search @bind-Value="param" Placeholder="input search text" OnSearch="GetCandidate" EnterButton="true" />
+
+                <Table EnableVirtualization DataSource="candidateList" PageSize="50" ScrollX="1300">
+
+                    <PropertyColumn Width="100" Title="Image" Property="c=>c.Image">
+                        <Image Width="50" Src="@context.Img64" />
+                    </PropertyColumn>
+                    <PropertyColumn Title="Candidate" Property="c=>c.CandidateName" />
+                    <PropertyColumn Title="Position" Property="c=>c.CategoryName" />
+
+                    <ActionColumn Title="Action" Width="100" Fixed="ColumnFixPlacement.Right">
+                        <Tooltip Title="@IconType.Outline.Edit">
+                            <Button Shape="@ButtonShape.Circle" @onclick="(async () => await EditData(context.CandidateID))" Icon="@IconType.Outline.Edit" />
+                        </Tooltip>
+                    </ActionColumn>
+                </Table>
+            }
+
+
+        </div>
+
+
+    </div>
+
+</div>
+
+
+@code {
+
+
+    static byte[] bytes;
+    string opeartion = "save";
+
+
+    string src = (bytes == null) ? "profile.png" : $"data:images;base64,{System.Convert.ToBase64String(bytes)}";
+
+
+    Candidate candidate = new Candidate();
+
+    Candidate[] candidateList;
+    string param = "";
+
+    [Parameter] public string catid { get; set; }
+    [Parameter] public string categoryaname { get; set; }
+
+    private List<IBrowserFile> loadedFiles = [];
+    private long maxFileSize = 1024 * 1000;
+    private int maxAllowedFiles = 3;
+    private bool isLoading;
+
+
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            candidate = new();
+            await GetCandidate();
+        }
+    }
+
+    private async Task Cancel()
+    {
+        candidate = new();
+        opeartion = "save";
+        bytes = null;
+        src = (bytes == null) ? "profile.png" : $"data:images;base64,{System.Convert.ToBase64String(bytes)}";
+    }
+    private async Task SaveCandidate()
+    {
+        try
+        {
+
+            if (candidate.CandidateID == "")
+            {
+                candidate.CandidateID = Guid.NewGuid().ToString();
+            }
+            if (opeartion == "save")
+            {
+                candidate.CategoryID = catid;
+            }
+
+
+            candidate.Image = bytes;
+
+            var json = await _httpClient.PostAsJsonAsync($"api/Candidate/CandidateSave", candidate);
+            if (json.IsSuccessStatusCode == true)
+            {
+                candidate = new();
+                opeartion = "save";
+                await _message.Success("Successfully saved!");
+            }
+
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+        finally
+        {
+            opeartion = "save";
+            await GetCandidate();
+        }
+    }
+
+    private async Task GetCandidate()
+    {
+
+        try
+        {
+            var data = (param == "") ? "none" : param;
+            candidateList = await _httpClient.GetFromJsonAsync<Candidate[]>($"api/Candidate/CandidateList?p={data}");
+
+            StateHasChanged();
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+    }
+
+
+    async Task EditData(string id)
+    {
+        try
+        {
+            Candidate[] categorydata;
+
+
+            var dd = from s in candidateList
+                     where s.CandidateID == id
+                     select s;
+            categorydata = dd.ToArray();
+
+
+
+            candidate.CandidateID = categorydata[0].CandidateID;
+            candidate.CandidateName = categorydata[0].CandidateName;
+            candidate.CategoryID = categorydata[0].CategoryID;
+            candidate.CategoryName = categorydata[0].CategoryName;
+            bytes = categorydata[0].Image;
+
+            src = (bytes == null) ? "profile.png" : $"data:images;base64,{System.Convert.ToBase64String(bytes)}";
+        }
+        catch (Exception)
+        {
+
+            // throw;
+        }
+        finally
+        {
+            opeartion = "update";
+            StateHasChanged();
+        }
+
+
+        // candidate.CategoryName = categorydata[0].CategoryName;
+        // candidate.NumOfOfficerToBeVoted = categorydata[0].NumOfOfficerToBeVoted;
+
+
+
+
+
+    }
+
+
+
+
+    private async Task SingleUpload(InputFileChangeEventArgs e)
+    {
+        isLoading = true;
+        try
+        {
+            MemoryStream ms = new MemoryStream();
+            await e.File.OpenReadStream(maxFileSize).CopyToAsync(ms);
+            bytes = ms.ToArray();
+        }
+        catch (Exception ex)
+        {
+
+            await _message.Error("Image must be not exceeded to 1mb file size.");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+
+        //do something with bytes
+    }
+
+}

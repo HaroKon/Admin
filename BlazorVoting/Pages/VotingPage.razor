@@ -1,0 +1,308 @@
+﻿@page "/votingpage"
+
+@inject HttpClient _httpClient
+@inject ISnackbar Snackbar
+
+@inject IDialogService DialogService
+
+@inject GlobalClass global
+
+<MudAlert Severity="MudBlazor.Severity.Success" Variant="Variant.Outlined" Dense="true" Class="my-2">Voter(s) ID: @global.GetVoters[0].VoterID</MudAlert>
+@* <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="my-2">Name: @global.GetVoters[0].FirstName @global.GetVoters[0].LastName</MudAlert> *@
+
+
+@if (global.CandidateList != null)
+{
+    @* <MudPaper class="d-flex flex-grow-1 gap-4">
+       
+    </MudPaper> *@
+
+    <MudTable Hover="true" Breakpoint="Breakpoint.Sm" Height="500px" FixedHeader="true"
+              Items="@global.CandidateList"
+              Virtualize="true"
+              GroupBy="@_groupDefinition"
+              GroupHeaderStyle="background-color:var(--mud-palette-background-gray)"
+              GroupFooterClass="mb-4">
+        <ColGroup>
+           
+            <col />
+            <col />
+            <col />
+            <col />
+            <col />
+        </ColGroup>
+        <HeaderContent>
+            <MudTh>Candidate No.</MudTh>
+            <MudTh>Image</MudTh>
+            <MudTh>Candidate Name</MudTh>
+            <MudTh>Select to Vote</MudTh>
+
+        </HeaderContent>
+        <GroupHeaderTemplate>
+            <MudTh Class="mud-table-cell-custom-group" colspan="5">
+                <MudAlert Severity="MudBlazor.Severity.Success" Variant="Variant.Outlined" NoIcon="true" Class="my-2">
+                    
+                        @($"{context.Key}")
+                    
+                </MudAlert>
+                
+               
+                </MudTh>
+        </GroupHeaderTemplate>
+        <RowTemplate>
+            <MudTd DataLabel="Candidate No.">
+                <MudFab DropShadow="false" Label="@context.CanNo.ToString()" />
+                </MudTd>
+                <MudTd>
+            
+                <Image Width="50px" Src="@context.Img64" />
+                </MudTd>
+            <MudTd DataLabel="Candidate Name">
+                @context.CandidateName
+                </MudTd>
+            <MudTd DataLabel="">
+                <MudFab  Size="Size.Small" Color="MudBlazor.Color.Success"  OnClick="@(async () => await SelectedData(context.CandidateID))" StartIcon="@Icons.Material.Outlined.ThumbUp" DropShadow="false" />
+                @* <MudFab id="@context.CandidateID" Size="Size.Small" Color="@CellCss(context.CandidateID)" OnClick="@(async () => await SelectedData(context.CandidateID))" StartIcon="@Icons.Material.Outlined.ThumbUp" DropShadow="false" /> *@
+                </MudTd>
+      
+        </RowTemplate>
+        <GroupFooterTemplate>
+
+        </GroupFooterTemplate>
+    </MudTable>
+    <div style="margin-top:5px;  display: flex; justify-content: space-between;">
+        <MudButton Variant="Variant.Filled" OnClick="SelectedDialog" EndIcon="@Icons.Material.Filled.List" Color="MudBlazor.Color.Success">SELECTED VOTES LIST</MudButton>
+       <MudButton Variant="Variant.Filled" OnClick="DoneVoting" EndIcon="@Icons.Material.Filled.DoneAll" Color="MudBlazor.Color.Primary">DONE VOTING</MudButton>
+      
+       
+</div>
+   
+}
+else
+{
+    <MudCard>
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="200px" />
+        <MudCardContent>
+            <MudSkeleton Width="30%" Height="42px;" />
+            <MudSkeleton Width="80%" />
+            <MudSkeleton Width="100%" />
+        </MudCardContent>
+        <MudCardActions>
+            <MudSkeleton Width="64px" Height="40px" Class="ml-2" />
+            <MudSkeleton Width="105px" Height="40px" Class="ml-3" />
+        </MudCardActions>
+    </MudCard>
+}
+
+
+
+@code {
+    [Inject] public NavigationManager navMan { get; set; }
+
+    MudBlazor.Color clor = MudBlazor.Color.Dark;
+    Category[] categoryList;
+    Candidate[] candidateList;
+    Voting voting = new();
+    string param = "";
+
+    bool loading = false;
+
+
+
+    private TableGroupDefinition<Candidate> _groupDefinition = new()
+    {
+        GroupName = "Category",
+        Indentation = false,
+        Expandable = false,
+        Selector = (e) => e.CategoryName
+    };
+
+    private IEnumerable<Candidate> Elements = new List<Candidate>();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // await GetCategory();
+
+            await  GetCandidate().ConfigureAwait(false);
+        }
+    }
+
+    async Task GetCategory()
+    {
+        var data = (param == "") ? "none" : param;
+        categoryList = await _httpClient.GetFromJsonAsync<Category[]>($"api/Category/CategoryList?p={data}");
+        StateHasChanged();
+    }
+
+    async Task GetCandidate()
+    {
+
+        try
+        {
+            global.CandidateList = await _httpClient.GetFromJsonAsync<Candidate[]>($"api/Candidate/Candidatelistvoting?p={global.GetVoters[0].VoterID}");
+
+
+        }
+        catch (Exception)
+        {
+
+            // throw;
+        }
+        finally
+        {
+
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+
+
+
+    private async Task SaveVoting()
+    {
+        try
+        {
+
+            if (voting.VoteID == "")
+            {
+                voting.VoteID = Guid.NewGuid().ToString();
+            }
+            var json = await _httpClient.PostAsJsonAsync($"api/VotingSystem/VotingSave", voting);
+            if (json.IsSuccessStatusCode == true)
+            {
+                voting = new();
+                var ret = json.Content.ReadAsStringAsync().ConfigureAwait(false);
+                clor = MudBlazor.Color.Tertiary;
+                Snackbar.Add($"{ret}", MudBlazor.Severity.Info);
+                // var  data = JsonConvert.DeserializeObject<dynamic[]>(val);
+                //await _message.Success("Successfully saved!");
+            }
+
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+        finally
+        {
+            await InvokeAsync(StateHasChanged);
+            //await GetCategory();
+        }
+    }
+
+    async Task SelectedData(string id)
+    {
+
+        Candidate[] categorydata;
+
+
+        var dd = from s in global.CandidateList
+                 where s.CandidateID == id
+                 select s;
+        categorydata = dd.ToArray();
+
+        var options = new MudBlazor.DialogOptions { CloseOnEscapeKey = true };
+        var parameters = new DialogParameters<DialogVoting>
+        {
+            { x => x.ContentText, $"Do you want to vote candidate {categorydata[0].CandidateName} for {categorydata[0].CategoryName.Split('-').GetValue(0)}?" }
+        };
+
+        var retDialog = await DialogService.ShowAsync<DialogVoting>($"", parameters, options);
+        var result = await retDialog.Result;
+        if (result.Data != null)
+        {
+            voting.VoteID = Guid.NewGuid().ToString();
+            voting.VoterID = global.GetVoters[0].VoterID;
+            voting.CandidateID = categorydata[0].CandidateID;
+            voting.CategoryID = categorydata[0].CategoryID;
+
+            //  _selectedCell = voting.CandidateID;
+
+            var json = await _httpClient.PostAsJsonAsync($"api/VotingSystem/VotingSave", voting);
+            if (json.IsSuccessStatusCode == true)
+            {
+                voting = new();
+                var ret = await json.Content.ReadAsStringAsync().ConfigureAwait(false);
+                if (ret.ToString() != "")
+                {
+                    Snackbar.Add($"{ret}", MudBlazor.Severity.Info);
+
+                }
+                else
+                {
+
+
+                    var modelList = global.CandidateList.ToList();
+                    modelList.RemoveAll(row => row.CandidateID == id);
+                    global.CandidateList = modelList.ToArray();
+                    //candidateList.ToList().RemoveAll(x => x.CandidateID == id);
+                    //CellCss(id);
+
+                }
+                // var  data = JsonConvert.DeserializeObject<dynamic[]>(val);
+                //await _message.Success("Successfully saved!");
+            }
+        }
+
+
+
+        await InvokeAsync(StateHasChanged);
+
+    }
+
+    private string? _selectedCell;
+
+    private MudBlazor.Color CellCss(string value)
+        => value.Equals(_selectedCell)
+            ? MudBlazor.Color.Primary
+            : MudBlazor.Color.Success;
+
+
+
+
+    async  void SelectedDialog()
+    {
+
+        var options = new MudBlazor.DialogOptions { CloseOnEscapeKey = true };
+        var parameters = new DialogParameters<SelectedListDialog>
+        {
+            { x => x.ContentText, $"?" }
+        };
+
+        var retDialog = await DialogService.ShowAsync<SelectedListDialog>($"", parameters, options);
+        var result = await retDialog.Result;
+        if (result.Data != null)
+        {
+            //global.CandidateList = null;
+            //await GetCandidate().ConfigureAwait(true);
+            StateHasChanged();
+        }
+    }
+
+   async void DoneVoting()
+    {
+
+
+        var options = new MudBlazor.DialogOptions { CloseOnEscapeKey = true };
+        // var parameters = new DialogParameters<DialogDoneVoting>
+        // {
+        //     { x => x.ContentText, $"?" }
+        // };
+
+        var retDialog = await DialogService.ShowAsync<DialogDoneVoting>($"", options);
+        var result = await retDialog.Result;
+        if (result.Data != null)
+        {
+            global.CandidateList = null;
+            global.GetVoters = null;
+            //StateHasChanged();
+            navMan.NavigateTo($"/");
+        }
+      
+    }
+
+}

@@ -1,0 +1,103 @@
+﻿@* <style>
+    .sidebar-container {
+        border-radius: 12px;
+        background-color: #1e1e2f;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        min-height: 100vh;
+    }
+
+    .mud-nav-link {
+        border-radius: 8px;
+        margin: 4px 6px;
+        color: #fff;
+    }
+
+        .mud-nav-link:hover {
+            background-color: #2c2f4a;
+        }
+
+    .mud-nav-group-title {
+        font-weight: 600;
+        color: #ccc;
+    }
+</style> *@
+
+
+@* <MudPaper Width="250px"
+          Class="sidebar-container"
+          Elevation="2">
+
+    <MudNavMenu Class="mud-width-full px-2">
+        <div class="d-flex align-center px-4 py-2">
+            <img width="40" src="/bestsmall.png" class="me-2" />
+            <MudText Typo="Typo.h6" Color="MudBlazor.Color.Primary" Class="mt-1">
+                E-Voting Sys
+            </MudText>
+        </div>
+
+        <MudDivider Class="my-2" />
+
+        <MudNavLink Href="/dashboard"
+                    Icon="fas fa-chart-line"
+                    IconColor="MudBlazor.Color.Primary"
+                    Match="NavLinkMatch.All">
+            Dashboard
+        </MudNavLink>
+
+        <MudNavGroup Title="Registration"
+                     Icon="fas fa-user-plus"
+                     IconColor="MudBlazor.Color.Primary"
+                     Expanded="true">
+            <MudNavLink Href="/category">Category</MudNavLink>
+            <MudNavLink Href="/candidate">Candidate</MudNavLink>
+            <MudNavLink Href="/voter">Voters</MudNavLink>
+        </MudNavGroup>
+
+        <MudNavGroup Title="Reports"
+                     Icon="fas fa-chart-bar"
+                     IconColor="MudBlazor.Color.Primary"
+                     Expanded="true">
+            <MudNavLink Href="/voterlist">Voters List</MudNavLink>
+            <MudNavLink Href="/voterturnout">Voters Turnout</MudNavLink>
+            <MudNavLink Href="/candidatelist">Candidate List</MudNavLink>
+        </MudNavGroup>
+    </MudNavMenu>
+</MudPaper>
+ *@
+ <style>
+    /* Icons inside sidebar nav */
+    .mud-nav-link .mud-nav-link-icon,
+    .mud-nav-group .mud-nav-link-icon,
+    .mud-nav-group .mud-nav-group-icon,
+    .mud-nav-link i,
+    .mud-nav-group i {
+        color: white !important;
+    }
+ </style>
+
+<MudPaper Class="sidebar-gradient" Elevation="0" Width="230px">
+    <MudNavMenu Class="mud-width-full px-4">
+        <div class="d-flex align-center px-4 py-2">
+            <img width="40" src="/bestsmall.png" class="me-2" />
+            <MudText Typo="Typo.h6" Class="logo-text">E-Voting</MudText>
+        </div>
+
+        <MudDivider Class="my-1" />
+
+        <MudNavLink Href="/dashboard" Icon="fas fa-chart-line" Match="NavLinkMatch.All">
+            Dashboard
+        </MudNavLink>
+
+        <MudNavGroup Title="Registration" Icon="fas fa-user-plus" Expanded="true">
+            <MudNavLink Href="/category">Category</MudNavLink>
+            <MudNavLink Href="/candidate">Candidate</MudNavLink>
+            <MudNavLink Href="/voter">Voters</MudNavLink>
+        </MudNavGroup>
+
+        <MudNavGroup Title="Reports" Icon="fas fa-chart-bar" Expanded="true">
+            <MudNavLink Href="/voterlist">Voters List</MudNavLink>
+            <MudNavLink Href="/voterturnout">Voters Turnout</MudNavLink>
+            <MudNavLink Href="/candidatelist">Candidate List</MudNavLink>
+        </MudNavGroup>
+    </MudNavMenu>
+</MudPaper>

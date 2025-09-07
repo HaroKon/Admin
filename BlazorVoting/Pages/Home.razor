@@ -1,0 +1,69 @@
+﻿@page "/"
+
+@inject HttpClient _httpClient
+@inject ISnackbar Snackbar
+
+@inject GlobalClass global
+
+<MudGrid>
+    <MudItem xs="12" md="4" sm="12">
+
+    </MudItem>
+    <MudItem  xs="12" md="4" sm="12">
+
+        <MudCard>
+            <MudCardMedia Image="images/e-voting.jpg" Height="200" />
+            <MudCardContent>
+                <MudText Typo="Typo.h5">Welcome To E-Voting System</MudText>
+                <MudText Typo="Typo.body2">Please provide voter's code in field.</MudText>
+                <div>
+                    <MudTextField Margin="Margin.Dense" @bind-Value="pcode" Label="Voter's Code" Variant="Variant.Outlined"></MudTextField>
+                </div>
+
+            </MudCardContent>
+            <MudCardActions>
+                <MudButton OnClick="ValidateCode" FullWidth Variant="Variant.Filled" Size="Size.Large" EndIcon="@Icons.Material.Filled.Login" Color="MudBlazor.Color.Primary">PROCEED</MudButton>
+            </MudCardActions>
+        </MudCard>
+
+
+       
+       
+    </MudItem>
+    <MudItem xs="12" md="4" sm="12">
+
+    </MudItem>
+</MudGrid>
+
+@code{
+
+    [Inject] public NavigationManager navMan { get; set; }
+    public string pcode { get; set; }
+    Voter[] voterList;
+
+    private async Task ValidateCode()
+    {
+
+        try
+        {
+
+            voterList = await _httpClient.GetFromJsonAsync<Voter[]>($"api/Voter/VotersCode?pcode={pcode}");
+
+            if (voterList[0].Pout == "VALIDATED")
+            {
+                global.GetVoters = voterList;
+                navMan.NavigateTo($"/votingpage");
+            }
+            else if (voterList[0].Pout == "CODE ALREADY USED")
+            {
+                Snackbar.Add("Code already used!", MudBlazor.Severity.Warning);
+            }
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+    }
+}

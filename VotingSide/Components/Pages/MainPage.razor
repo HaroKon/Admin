@@ -1,0 +1,194 @@
+﻿@page "/main"
+<html>
+<head>
+
+	<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+
+	<style>
+		/* Apply a clean and modern font to the entire page */
+		body {
+			font-family: 'Poppins', sans-serif;
+		}
+
+		/* Card style */
+		.card-mini {
+			width: 220px;
+			background: rgba(255, 255, 255, 0.1); /* semi-transparent */
+			backdrop-filter: blur(6px);
+			-webkit-backdrop-filter: blur(6px);
+			color: white;
+			padding: 16px;
+			border-radius: 10px;
+			box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+			margin-bottom: 16px;
+			text-align: left;
+			transition: transform 0.2s ease, box-shadow 0.2s ease;
+		}
+
+			.card-mini:hover {
+				transform: translateY(-4px);
+				box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+			}
+
+		/* Alert custom style */
+		.alert-custom {
+			background: rgba(144, 238, 144, 0.8);
+			color: white; /* White text */
+			padding: 10px;
+			border-radius: 5px;
+			border: 1px solid #333333;
+			font-weight: 500; /* Make the alert text a bit bolder */
+			font-family: 'Roboto', sans-serif; /* Use Roboto font for the alert text */
+		}
+
+		/* Button style */
+		.custom-skyblue-btn {
+			background: linear-gradient(90deg, #43A047, #00838F); /* Gradient background */
+			color: white;
+			border: none;
+			margin-top: 10px;
+			width: 100%;
+			border-radius: 4px;
+			transition: transform 0.3s ease, background-color 0.3s ease;
+			font-family: 'Poppins', sans-serif; /* Use Poppins font for the button */
+			font-weight: 600; /* Make the button text bolder */
+		}
+
+			.custom-skyblue-btn:hover {
+				transform: translateY(-4px);
+				background: linear-gradient(90deg, #00796B, #3B3B3B); /* Darker gradient on hover */
+			}
+
+		.white-header .ant-page-header-heading-title {
+			color: white !important;
+			font-size: 24px;
+			font-weight: bold;
+		}
+
+		.header-container {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			margin-bottom: 30px;
+		}
+
+		.logo-box img {
+			height: 60px;
+		}
+		 .page-title {
+        color: white;
+        text-align: center;
+        font-size: 28px;
+        font-weight: bold;
+        margin-bottom: 20px;
+        text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+    }
+
+
+	</style>
+
+</head>
+
+<div style="background: radial-gradient(circle, #43A047, #00838F); padding: 20px;">
+	<!-- ✅ Custom Header with Logo and Enhanced Title Font -->
+	<div style="display: flex; align-items: center; background-color: rgba(255, 255, 255, 0.1); padding: 10px 20px; border-radius: 6px; color: white; margin-bottom: 20px;">
+		<img src="css/BESTLOGO.png" alt="Logo" style="height: 60px; margin-right: 15px;" />
+		<h1 style="
+			margin: 0;
+			font-size: 30px;
+			font-weight: 800;
+			font-family: 'Segoe UI', 'Poppins', 'Helvetica Neue', sans-serif;
+			letter-spacing: 1px;
+			color: white;
+			text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.4);
+		">
+			B.E.S.T College Voting System
+		</h1>
+	</div>
+
+	<!-- 🔹 Content Container -->
+	<div style="max-width: 800px; margin: 0 auto;">
+		<Flex Wrap="@FlexWrap.Wrap" Gap="@FlexGap.Small">
+			<div class="card-mini">
+				<Alert Message="🗳️ Voters Registration" Type="@AlertType.Info" Class="alert-custom" />
+				<Button Class="custom-skyblue-btn" @onclick="VotersPageOpen" Size="@ButtonSize.Small" Shape="@ButtonShape.Rectangle">
+					PROCEED
+				</Button>
+			</div>
+
+			<div class="card-mini">
+				<Alert Message="📋 Category Registration" Type="@AlertType.Info" Class="alert-custom" />
+				<Button Class="custom-skyblue-btn" @onclick="CategoryPageOpen" Size="@ButtonSize.Small" Shape="@ButtonShape.Rectangle">
+					PROCEED
+				</Button>
+			</div>
+
+			<div class="card-mini">
+				<Alert Message="📊 Report" Type="@AlertType.Info" Class="alert-custom" />
+				<Button Class="custom-skyblue-btn" @onclick="ReportPageOpen" Size="@ButtonSize.Small" Shape="@ButtonShape.Rectangle">
+					PROCEED
+				</Button>
+			</div>
+		</Flex>
+	</div>
+</div>
+
+
+
+
+
+
+
+
+<div class="pre">
+	@if (category == true)
+	{
+		<CategoryPage />
+	}
+	else if (voters == true)
+	{
+		<VoterPage />
+	}
+	else if (report == true)
+	{
+		<ReportPage />
+	}
+</div>
+
+@* <div class="row">
+    <div class="col-sm-4">
+        <div class="pre">
+
+        </div>
+    </div>
+    <div class="col-sm-8">
+
+
+
+  </div> *@
+</html>
+
+@code {
+	bool category = false;
+	bool voters = false;
+	bool report = false;
+
+	void CategoryPageOpen()
+	{
+		category = true;
+		voters = false;
+		report = false;
+	}
+	void VotersPageOpen()
+	{
+		category = false;
+		voters = true;
+		report = false;
+	}
+	void ReportPageOpen()
+	{
+		category = false;
+		voters = false;
+		report = true;
+	}
+}

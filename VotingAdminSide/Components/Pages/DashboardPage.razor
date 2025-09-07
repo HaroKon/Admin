@@ -1,0 +1,480 @@
+﻿@page "/dashboard"
+
+@inject HttpClient _httpClient
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject NavigationManager navMan
+@using System.Reflection
+@inject IJSRuntime JSRuntime
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+@inject GlobalClass global
+<br />
+<br />
+<br />
+<MudPaper Class="p-4" Elevation="1" Style="margin: 10px;">
+    <MudGrid>
+        <MudItem xs="12" Class="d-flex justify-between align-center">
+            <MudStack Row AlignItems="AlignItems.Center" JustifyContent="SpaceBetween" Class="w-full">
+                <MudStack Row AlignItems="AlignItems.Center" Spacing="2">
+                    <MudIcon Icon="@Icons.Material.Filled.HowToVote" Size="Size.Large" Color="MudBlazor.Color.Primary" />
+                    <MudText Typo="Typo.h5" Class="font-weight-bold">Voting Results</MudText>
+                </MudStack>
+
+                <MudButton Variant="Variant.Filled"
+                           Color="MudBlazor.Color.Primary"
+                           Size="Size.Small"
+                           Disabled="@loading"
+                           OnClick="RefreshDashboard"
+                           StartIcon="@Icons.Material.Filled.Refresh">
+                    @if (loading)
+                    {
+                        <MudProgressCircular Indeterminate="true" Color="MudBlazor.Color.Inherit" Size="Size.Small" />
+                    }
+                    else
+                    {
+                        <span>Refresh</span>
+                    }
+                </MudButton>
+                <MudButton Color="MudBlazor.Color.Primary" OnClick="download">DOWNLOAD</MudButton>
+            </MudStack>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+@if (voterTurns != null)
+{
+    <MudGrid Class="px-2">
+        <!-- Registered Voters -->
+        <MudItem xs="12" sm="4">
+            <MudCard Class="flex-fill rounded-2xl shadow-md" Style="min-width:220px;">
+                <MudCardHeader>
+                    <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                        <MudIcon Icon="@Icons.Material.Filled.Group" Color="MudBlazor.Color.Info" />
+                        <MudText Typo="Typo.subtitle2" Class="font-semibold">Registered Voters</MudText>
+                    </MudStack>
+                </MudCardHeader>
+                <MudCardContent Class="text-center">
+                    <MudText Typo="Typo.h4" Color="MudBlazor.Color.Primary">@voterTurns[0].voters</MudText>
+                    <MudButton Variant="Variant.Filled" Color="MudBlazor.Color.Primary" Size="Size.Small" Class="mt-2" OnClick="voterlist">More Info</MudButton>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <!-- Number of Candidates -->
+        <MudItem xs="12" sm="4">
+            <MudCard Class="flex-fill rounded-2xl shadow-md" Style="min-width:220px;">
+                <MudCardHeader>
+                    <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                        <MudIcon Icon="@Icons.Material.Filled.People" Color="MudBlazor.Color.Info" />
+                        <MudText Typo="Typo.subtitle2" Class="font-semibold">No. of Candidates</MudText>
+                    </MudStack>
+                </MudCardHeader>
+                <MudCardContent Class="text-center">
+                    @if (candidateList != null)
+                    {
+                        <MudText Typo="Typo.h4" Color="MudBlazor.Color.Primary">@candidateList.Count()</MudText>
+                        <MudButton Variant="Variant.Filled" Color="MudBlazor.Color.Primary" Size="Size.Small" Class="mt-2" OnClick="candlist">More Info</MudButton>
+                    }
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <!-- Voter Turnout -->
+        <MudItem xs="12" sm="4">
+            <MudCard Class="flex-fill rounded-2xl shadow-md" Style="min-width:220px;">
+                <MudCardHeader>
+                    <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                        <MudIcon Icon="@Icons.Material.Filled.Poll" Color="MudBlazor.Color.Info" />
+                        <MudText Typo="Typo.subtitle2" Class="font-semibold">Voter Turnout</MudText>
+                    </MudStack>
+                </MudCardHeader>
+                <MudCardContent Class="text-center">
+                    <MudProgressCircular Value="@TurnoutPercentage"
+                                         Color="@ProgressColor"
+                                         StrokeWidth="6"
+                                         Size="Size.Large">
+                        <ChildContent>
+                            <MudText Typo="Typo.subtitle1">@($"{TurnoutPercentage}%")</MudText>
+                        </ChildContent>
+                    </MudProgressCircular>
+                    <MudText Typo="Typo.caption" Class="mt-1">
+                        @($"{voterTurns[0].turnout} of {voterTurns[0].voters}")
+                    </MudText>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+}
+
+<br />
+<br />
+
+<MudPaper Class="m-2 p-4 rounded-2xl shadow-md" Elevation="1">
+    <MudGrid>
+        <!-- Left Side: Bar Chart -->
+        <MudItem xs="12" md="6">
+            @if (candidateList != null)
+            {
+                <Bar Data="data1" Config="config1" />
+            }
+        </MudItem>
+
+        <!-- Right Side: Pie Chart -->
+        <MudItem xs="12" md="6">
+            @if (candidateList != null)
+            {
+                <Pie Data="dataPie" Config="configPie" />
+            }
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+
+
+@code {
+
+    MudBlazor.Color clor = MudBlazor.Color.Dark;
+    CandidateResults[] candidateList;
+    VoterTurn[] voterTurns;
+    Voting voting = new();
+    string param = "";
+    bool loading = false;
+    object[] data1;
+    object[] dataPie;
+    private HubConnection? hubConnection;
+    [Parameter]
+    public string canresult { get; set; }
+
+    private IEnumerable<CandidateResults> Elements = new List<CandidateResults>();
+
+    // readonly BarConfig config1 = new BarConfig
+    // {
+    //     XField = "value",
+    //     YField = "label",
+    //     Height = 300,
+    //     Width = 400,
+    //     IsGroup = true,
+    //     SeriesField = "type",
+    //     Color = new[] { "#1383ab", "c52125" },
+    //     Label = new BarViewConfigLabel()
+    // };
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            hubConnection = new HubConnectionBuilder()
+                .WithUrl(navMan.BaseUri + "callinghub")
+                .WithAutomaticReconnect()
+                .Build();
+
+            hubConnection.On<int>("ReceiveVoteUpdate", async (candidateId) =>
+            {
+                await GetCandidate();
+                await InvokeAsync(StateHasChanged);
+            });
+
+            await GetCandidate();
+            await hubConnection.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("SignalR init failed: " + ex.Message);
+        }
+    }
+
+
+    readonly PieConfig configPie = new PieConfig
+    {
+        AngleField = "value",  
+        ColorField = "label",    
+        Radius = 0.9,
+
+        Label = new PieLabelConfig
+        {
+            Type = "inner",     // sulod sa slice
+            Offset = "-30%",
+            Style = new TextStyle
+            {
+                FontSize = 14,
+                Fill = "#fff",
+                FontWeight = 600
+            },
+            Formatter = "{value}%"   // sa sulod sa pie name or percentage
+        },
+
+        Legend = new Legend
+        {
+            Position = "right",
+            Visible = true
+        },
+
+        Interactions = new Interaction[]
+    {
+        new Interaction { Type = "element-active" }
+    }
+    };
+
+
+    readonly BarConfig config1 = new BarConfig
+    {
+        XField = "value",
+        YField = "label",
+        Height = 400,
+        AutoFit = true,
+        SeriesField = "type",
+        Color = new[] { "#1976d2", "#ef5350", "#43a047", "#ff9800", "#9c27b0" },
+
+        Label = new BarViewConfigLabel
+        {
+            Position = "right",
+            Style = new AntDesign.Charts.TextStyle
+            {
+                Fill = "#000",
+                FontSize = 12
+            }
+        },
+
+        Tooltip = new AntDesign.Charts.Tooltip
+        {
+            ShowTitle = false,
+            Shared = true
+        },
+
+        Legend = new AntDesign.Charts.Legend
+        {
+            Position = "top"
+        },
+
+        Interactions = new Interaction[]
+     {
+        new Interaction { Type = "active-region" },
+        new Interaction { Type = "element-highlight" }
+     }
+    };
+
+
+    MudBlazor.Color ProgressColor => TurnoutPercentage switch
+    {
+        >= 75 => MudBlazor.Color.Success,
+        >= 50 => MudBlazor.Color.Info,
+        >= 25 => MudBlazor.Color.Warning,
+        _ => MudBlazor.Color.Error
+    };
+
+    private async Task RefreshDashboard()
+    {
+        loading = true;
+
+        try
+        {
+            await GetCandidate();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add("❌ Error refreshing dashboard: " + ex.Message, MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            loading = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+
+    private TableGroupDefinition<CandidateResults> _groupDefinition = new()
+    {
+        GroupName = "Category",
+        Indentation = false,
+        Expandable = false,
+        Selector = (e) => e.CategoryName
+    };
+
+    
+
+    // Calculated turnout percentage for the circular progress bar
+    int TurnoutPercentage
+    {
+        get
+        {
+            if (voterTurns == null || voterTurns.Length == 0)
+                return 0;
+
+            // Try parsing values
+            bool success1 = int.TryParse(voterTurns[0].turnout, out int turnout);
+            bool success2 = int.TryParse(voterTurns[0].voters, out int voters);
+
+            if (!success1 || !success2 || voters == 0)
+                return 0;
+
+            return (int)((double)turnout / voters * 100);
+        }
+    }
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await GetCandidate().ConfigureAwait(false);
+            await GetTurnout().ConfigureAwait(false);
+        }
+    }
+
+    void vturnout()
+    {
+        navMan.NavigateTo("/voterturnout");
+    }
+
+    void candlist()
+    {
+        navMan.NavigateTo("/candidatelist");
+    }
+
+    void voterlist()
+    {
+        navMan.NavigateTo("/voterlist");
+    }
+
+    // async Task GetCandidate()
+    // {
+    //     try
+    //     {
+    //         var data = (param == "") ? "none" : param;
+    //         candidateList = await _httpClient.GetFromJsonAsync<CandidateResults[]>($"api/VotingSystem/VosteResults?p={data}");
+
+    //         object[] candidatesdata = new object[candidateList.Count()];
+    //         int i = 0;
+
+    //         foreach (var item in candidateList)
+    //         {
+    //             candidatesdata[i] = new { label = item.Name, type = "Total Votes", value = Convert.ToInt32(item.Total) };
+    //             i++;
+    //         }
+
+    //         data1 = candidatesdata;
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Snackbar.Add($"❌ Failed to load candidates: {ex.Message}", MudBlazor.Severity.Error);
+           
+    //        // Error handling
+    //     }
+    //     finally
+    //     {
+    //         await GetTurnout().ConfigureAwait(false);
+    //         await InvokeAsync(StateHasChanged);
+    //     }
+    // }
+
+    private async Task download()
+    {
+
+        try
+        {
+            using var report = new LocalReport();
+
+            var parameters = new[] { new ReportParameter("canresult", "Jannly Gwapo 2/2020") };
+
+            using var stream = await FileSystem.OpenAppPackageFileAsync("CandidateResult.rdlc");
+
+            report.LoadReportDefinition(stream);
+
+
+            report.DataSources.Add(new ReportDataSource("DataSet1", candidateList));
+
+            report.SetParameters(parameters);
+            var pdf = report.Render("EXCELOPENXML");
+
+            await JSRuntime.InvokeVoidAsync("downloadFile", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(pdf), $"{canresult}.pdf");
+
+        }
+        catch (Exception ex)
+        {
+
+
+        }
+        finally
+        {
+
+        }
+
+    }
+
+
+    async Task GetCandidate()
+    {
+        try
+        {
+            var data = (param == "") ? "none" : param;
+            candidateList = await _httpClient.GetFromJsonAsync<CandidateResults[]>($"api/VotingSystem/VosteResults?p={data}");
+
+            // Bar chart data
+            object[] candidatesdata = new object[candidateList.Count()];
+            // Pie chart data
+            object[] pieData = new object[candidateList.Count()];
+            int i = 0;
+
+            foreach (var item in candidateList)
+            {
+                candidatesdata[i] = new { label = item.Name, type = "Total Votes", value = Convert.ToInt32(item.Total) };
+                pieData[i] = new { label = item.Name, value = Convert.ToInt32(item.Total) };
+                i++;
+            }
+
+            data1 = candidatesdata;
+            dataPie = pieData;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"❌ Failed to load candidates: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            await GetTurnout().ConfigureAwait(false);
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    async Task Candidateresult()
+    {
+        try
+        {
+            var data = (param == "") ? "none" : param;
+            candidateList = await _httpClient.GetFromJsonAsync<CandidateResults[]>($"api/VotingSystem/VosteResults?p={data}");
+
+            // ===== HERE: compute totalVotes =====
+            int totalVotes = candidateList.Sum(c => Convert.ToInt32(c.Total));
+
+            // Optional: prepare dataset for RDLC if needed
+            // ...
+
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"❌ Failed to load candidates: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            await GetTurnout().ConfigureAwait(false);
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    async Task GetTurnout()
+    {
+        try
+        {
+            voterTurns = await _httpClient.GetFromJsonAsync<VoterTurn[]>($"api/VotingSystem/VoterTurns");
+        }
+        catch (Exception)
+        {
+            // Error handling
+        }
+        finally
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+}

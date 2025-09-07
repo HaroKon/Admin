@@ -1,0 +1,216 @@
+﻿@page "/category"
+
+
+@inject HttpClient _httpClient
+
+<br />
+<br />
+<br />
+<PageHeader Class="site-page-header" Title="Category Entry" />
+
+<MudGrid GutterSize="3">
+    <MudItem xs="12" md="6">
+        <!-- Category Form -->
+        <MudPaper Elevation="2" Style="padding: 10px;">
+            <Text Type="@TextElementType.Secondary">Category ID</Text>
+            <Input ReadOnly Size="@InputSize.Large" @bind-Value="category.CategoryID" />
+            <br />
+            <Text Type="@TextElementType.Secondary">Category Name</Text>
+            <Input Size="@InputSize.Large" @bind-Value="category.CategoryName" />
+            <br />
+            <Text Type="@TextElementType.Secondary">Number of Candidate To Be Voted</Text>
+            <AntDesign.InputNumber DefaultValue="0" Style="width: 100%;" @bind-Value="category.NumOfOfficerToBeVoted" />
+            <br />
+            <br />
+            <div style="text-align: right;">
+                <MudButton Variant="Variant.Outlined" OnClick="SaveCategory" StartIcon="@Icons.Material.Filled.Save" Color="@MudBlazor.Color.Info" Size="Size.Small">Save</MudButton>
+                <MudButton Variant="Variant.Outlined" OnClick="CancelCategory" StartIcon="@Icons.Material.Filled.Cancel" Color="@MudBlazor.Color.Warning" Size="Size.Small">Cancel</MudButton>
+            </div>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="6">
+        <!-- Category Table -->
+        <MudPaper Elevation="2" Style="padding: 10px;">
+          
+            <MudTable Items="@categoriesList" Hover="true" Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh>ID No.</MudTh>
+                    <MudTh>Category</MudTh>
+                    <MudTh>No. To be voted</MudTh>
+                    <MudTh>Action</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="ID No.">@context.CategoryID</MudTd>
+                    <MudTd DataLabel="Category">@context.CategoryName </MudTd>
+                    <MudTd DataLabel="No. To be voted">@context.NumOfOfficerToBeVoted </MudTd>
+                    <MudTd DataLabel="Action">
+                        <MudFab OnClick="(() =>  EditData(context.CategoryID))" Color="@MudBlazor.Color.Default" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Edit" />
+
+                        <Popconfirm Title="This will permanently remove the selected voter. Proceed?"
+                                    OkText="Proceed"
+                                    CancelText="Cancel"
+                                    OnConfirm="(() => RemoveSeleted(context.CategoryID))">
+                            <Button Type="AntDesign.ButtonType.Link"
+                                    Danger="true"
+                                    Icon="delete">
+                            </Button>
+                        </Popconfirm>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<MudScrollToTop>
+    <MudFab Color="MudBlazor.Color.Tertiary" StartIcon="@Icons.Material.Filled.ArrowCircleUp" />
+</MudScrollToTop>
+
+@code {
+
+    Category category = new Category();
+
+    Category[] categoriesList;
+    string param = "";
+    string categoryaname = "";
+    string categoryid = "";
+
+    bool _visible = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await GetCategory();
+        }
+    }
+
+
+
+    private async Task SaveCategory()
+    {
+        try
+        {
+
+            if (category.CategoryID == "")
+            {
+                category.CategoryID = Guid.NewGuid().ToString();
+            }
+            var json = await _httpClient.PostAsJsonAsync($"api/Category/CategorySave", category);
+            if (json.IsSuccessStatusCode == true)
+            {
+                category = new();
+                //await _message.Success("Successfully saved!");
+            }
+
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+        finally
+        {
+            await GetCategory();
+        }
+    }
+
+    void CancelCategory()
+    {
+        category = new();
+    }
+
+    private async Task GetCategory()
+    {
+
+        try
+        {
+            var data = (param == "") ? "none" : param;
+            categoriesList = await _httpClient.GetFromJsonAsync<Category[]>($"api/Category/CategoryList?p={data}");
+
+            StateHasChanged();
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+    }
+
+    void EditData(string id)
+    {
+
+        Category[] categorydata;
+
+
+        var dd = from s in categoriesList
+                 where s.CategoryID == id
+                 select s;
+        categorydata = dd.ToArray();
+
+
+
+        category.CategoryID = categorydata[0].CategoryID;
+
+        category.CategoryName = categorydata[0].CategoryName;
+        category.NumOfOfficerToBeVoted = categorydata[0].NumOfOfficerToBeVoted;
+
+
+        StateHasChanged();
+
+    }
+
+
+    private async Task RemoveSeleted(string catid)
+    {
+        try
+        {
+
+            // string voterid, string canid
+            // var json = await _httpClient.GetStringAsync($"api/Candidate/CandidateRemoveFromtheList?voterid={global.GetVoters[0].VoterID}&canid={canid}");
+            var json = await _httpClient.GetStringAsync($"api/Category/CatRemover?=&catid={catid}");
+            if (json == "1")
+            {
+
+                var dd = from s in categoriesList
+                         where s.CategoryID == catid
+                         select s;
+                var data = dd.ToArray();
+
+                var modelLisat = categoriesList.ToList();
+                modelLisat.Add(new Category
+                {
+                    CategoryID = data[0].CategoryID,
+                    CategoryName = data[0].CategoryName,
+                    NumOfOfficerToBeVoted = data[0].NumOfOfficerToBeVoted  
+                }
+
+                );
+                categoriesList = modelLisat.ToArray();
+
+                var modelList = categoriesList.ToList();
+                modelList.RemoveAll(row => row.CategoryID == catid);
+                categoriesList = modelList.ToArray();
+                // Snackbar.Add($"{ret}", Severity.Info);
+                // var  data = JsonConvert.DeserializeObject<dynamic[]>(val);
+                //await _message.Success("Successfully saved!");
+            }
+
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+        finally
+        {
+            await InvokeAsync(StateHasChanged);
+            //await GetCategory();
+        }
+    }
+
+}

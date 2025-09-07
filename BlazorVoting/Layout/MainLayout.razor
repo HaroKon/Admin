@@ -1,0 +1,45 @@
+﻿@inherits LayoutComponentBase
+
+@inject GlobalClass global
+
+@* Required *@
+<MudThemeProvider />
+<MudPopoverProvider />
+
+@* Needed for dialogs *@
+<MudDialogProvider FullWidth="true"
+                   MaxWidth="MaxWidth.ExtraExtraLarge"
+                   CloseButton="true"
+                   BackdropClick="false"
+                   NoHeader="true"
+                   Position="DialogPosition.Center"
+                   CloseOnEscapeKey="true"
+                   BackgroundClass="my-custom-class" />
+
+@* Needed for snackbars *@
+<MudSnackbarProvider />
+
+
+<div class="page">
+   @*  <div class="sidebar">
+        <NavMenu />
+    </div> *@
+
+    <main>
+        <div class="top-row px-4">
+            @if (global.GetVoters != null)
+            {
+                <a>NAME: @global.GetVoters[0].FirstName @global.GetVoters[0].LastName</a>
+            }
+            
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+@code{
+
+}

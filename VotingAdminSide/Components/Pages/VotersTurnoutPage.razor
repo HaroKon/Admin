@@ -1,0 +1,193 @@
+﻿@page "/voterturnout"
+
+@using Append.Blazor.Printing
+@inject IPrintingService PrintingService
+@inject HttpClient _httpClient
+@inject IMessageService _message
+@inject ISnackbar Snackbar
+@using System.Drawing.Imaging;
+@using ESC_POS_USB_NET.Printer;
+@using System.Text
+@inject GlobalClass global
+
+@using System.Reflection
+@inject IJSRuntime JSRuntime
+
+<br />
+<br />
+<br />
+<MudText Typo="Typo.h5" Class="mb-2 font-weight-bold">📊 Voters Turnout</MudText>
+
+<MudPaper Class="" Elevation="10" Style="border-radius: 12px;">
+    <div style="display: flex; align-items: center; gap: 5px;">
+        <Input @bind-Value="param"
+               Placeholder="Search here..."
+               Style="width: 300px; font-size: 14px;" />
+        <Button OnClick="GetVoters" Type="AntDesign.ButtonType.Primary" Icon="search">
+            Search
+        </Button>
+       @*  <MudButton Color="MudBlazor.Color.Primary" OnClick="download">DOWNLOAD</MudButton> *@
+    </div>
+
+    <br />
+    <br />
+
+    @if (voterList != null)
+    {
+        <MudTable Items="@votedVoters" Hover="true" Dense="true" Elevation="1" Bordered="true" Breakpoint="Breakpoint.Sm"
+                  Class="mt-2 rounded-lg shadow-sm">
+            <HeaderContent>
+                <MudTh>Status</MudTh>
+                <MudTh>Last Name</MudTh>
+                <MudTh>First Name</MudTh>
+                <MudTh>Middle Name</MudTh>
+                <MudTh>Ext.</MudTh>
+                <MudTh>Address</MudTh>
+               
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>
+                    @if (context.IsVote == true)
+                    {
+                        <MudChip T="string" Color="MudBlazor.Color.Success" Variant="Variant.Filled" Style="border-radius: 12px; font-weight: 500;">
+                            Done
+                        </MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Color="MudBlazor.Color.Warning" Variant="Variant.Filled" Style="border-radius: 12px; font-weight: 500;">
+                            Not Yet
+                        </MudChip>
+                    }
+                </MudTd>
+                <MudTd>@context.LastName</MudTd>
+                <MudTd>@context.FirstName</MudTd>
+                <MudTd>@context.MiddleName</MudTd>
+                <MudTd>@context.Ext</MudTd>
+                <MudTd>@context.Address</MudTd>
+
+               
+            </RowTemplate>
+        </MudTable>
+    }
+    else
+    {
+        <MudPaper Class="p-4">
+            <MudSkeleton Height="30px" Width="20%" />
+            <MudSkeleton Height="180px" Width="100%" Class="my-2" />
+            <MudSkeleton Height="42px" Width="30%" />
+            <MudSkeleton Height="32px" Width="100%" />
+            <MudSkeleton Height="32px" Width="100%" />
+        </MudPaper>
+    }
+</MudPaper>
+
+@code {
+    Candidate[] candidateList;
+    Voter voter = new Voter();
+    Voter[] voterList;
+    [Inject] public NavigationManager navMan { get; set; }
+    string fullname = "";
+    string Code = "";
+    Voter[] votedVoters => voterList?.Where(v => v.IsVote == true).ToArray();
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; }
+    [Parameter] public string ContentText { get; set; }
+
+    string param = "";
+    string categoryaname = "";
+    string categoryid = "";
+    bool _visible = false;
+    [Parameter]
+    public string voters { get; set; }
+
+    void Print()
+    {
+        PrintingService.Print("printable-form", PrintType.Html);
+    }
+
+    private TableGroupDefinition<Candidate> _groupDefinition = new()
+    {
+        GroupName = "Category",
+        Indentation = false,
+        Expandable = false,
+        Selector = (e) => e.CategoryName?.Split('-')?.FirstOrDefault() ?? ""
+    };
+
+    private async Task HandleEnterSearch(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await GetVoters();
+        }
+    }
+
+    void voterpage()
+    {
+        navMan.NavigateTo("/voter");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await GetVoters();
+           
+        }
+    }
+
+
+    private void Cancel()
+    {
+        voter = new();
+    }
+
+    private async Task GetVoters()
+    {
+        try
+        {
+            var data = string.IsNullOrEmpty(param) ? "none" : param;
+            var allVoters = await _httpClient.GetFromJsonAsync<Voter[]>($"api/Voter/VoterList?p={data}");
+            voterList = allVoters; // remove filtering here, filter only in votedVoters
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            // handle error
+        }
+    }
+
+    // private async Task download()
+    // {
+
+    //     try
+    //     {
+    //         using var report = new LocalReport();
+
+    //         var parameters = new[] { new ReportParameter("voters", "Jannly Gwapo 2/2020") };
+
+    //         using var stream = await FileSystem.OpenAppPackageFileAsync("VoterList.rdlc");
+
+    //         report.LoadReportDefinition(stream);
+
+
+    //         report.DataSources.Add(new ReportDataSource("DataSet1", voterList));
+
+    //         report.SetParameters(parameters);
+    //         var pdf = report.Render("EXCELOPENXML");
+
+    //         await JSRuntime.InvokeVoidAsync("downloadFile", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(pdf), $"{voters}.pdf");
+
+    //     }
+    //     catch (Exception ex)
+    //     {
+
+
+    //     }
+    //     finally
+    //     {
+
+    //     }
+
+    // }
+}

@@ -1,0 +1,37 @@
+﻿<MudDialog>
+    <DialogContent>
+        <MudAlert Severity="MudBlazor.Severity.Success" Variant="Variant.Filled">CONFIRMATION</MudAlert>
+        @ContentText
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="MudBlazor.Color.Success" OnClick="Submit">VOTE</MudButton>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+      
+    </DialogActions>
+</MudDialog>
+
+@code {
+
+
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter]
+    public string ContentText { get; set; }
+
+    private void Submit()
+    {
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+
+
+
+
+}

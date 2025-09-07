@@ -1,0 +1,453 @@
+﻿@page "/voterlist"
+
+@inject HttpClient _httpClient
+@inject IMessageService _message
+@inject ISnackbar Snackbar
+@using System.Drawing.Imaging;
+@using ESC_POS_USB_NET.Printer;
+@using System.Text
+@inject IDialogService DialogService
+@using System.Reflection
+@inject IJSRuntime JSRuntime
+
+<br />
+<br />
+<br />
+<MudText Typo="Typo.h5" Class="mb-2 font-weight-bold">🗳️ Voters List</MudText>
+
+<br />
+<MudPaper Class="" Elevation="10" Style="border-radius: 12px;">
+    <div style="display: flex; align-items: center; gap: 5px;">
+        <Input @bind-Value="param"
+               Placeholder="Search here..."
+               Style="width: 300px; font-size: 14px;" />
+        <Button OnClick="GetVoters" Type="AntDesign.ButtonType.Primary" Icon="search">
+            Search
+        </Button>
+        <MudButton Color="MudBlazor.Color.Primary" OnClick="download">DOWNLOAD</MudButton>
+    </div>
+
+        <br />
+        <br />
+
+    @if (voterList != null)
+    {
+        <MudTable Items="@voterList" Hover="true" Dense="true" Elevation="1" Bordered="true" Breakpoint="Breakpoint.Sm"
+                  Class="mt-2 rounded-lg shadow-sm">
+
+            <HeaderContent>
+                <MudTh>Status</MudTh>
+                <MudTh>Voter Code</MudTh>
+                <MudTh>Last Name</MudTh>
+                <MudTh>First Name</MudTh>
+                <MudTh>Middle Name</MudTh>
+                <MudTh>Ext.</MudTh>
+                <MudTh>Address</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>
+                    @if (context.IsVote == true)
+                    {
+                        <MudChip T="string" Color="MudBlazor.Color.Success" Variant="Variant.Filled" Style="border-radius: 12px; font-weight: 500;">
+                            Done
+                        </MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Color="MudBlazor.Color.Warning" Variant="Variant.Filled" Style="border-radius: 12px; font-weight: 500;">
+                            Not Yet
+                        </MudChip>
+                    }
+                </MudTd>
+                <MudTd>@context.VoterCode</MudTd>
+                <MudTd>@context.LastName</MudTd>
+                <MudTd>@context.FirstName</MudTd>
+                <MudTd>@context.MiddleName</MudTd>
+                <MudTd>@context.Ext</MudTd>
+                <MudTd>@context.Address</MudTd>
+
+
+                <MudTd DataLabel="Action">
+                   @*  <MudTooltip Text="Edit">
+                        <MudIconButton Icon="@Icons.Material.Outlined.Edit"
+                                       Size="Size.Small"
+                                       @onclick="voterpage" Color="@MudBlazor.Color.Inherit" />
+                    </MudTooltip> *@
+
+                         @* <MudTooltip Text="Delete">
+                            <MudIconButton Icon="@Icons.Material.Outlined.Delete"
+                                           Color="MudBlazor.Color.Warning"
+                                           Size="Size.Small"
+                                           OnClick="(() => RemoveSeleted(context.VoterID))" />
+                        </MudTooltip> *@
+
+                    <Popconfirm Title="This will permanently remove the selected voter. Proceed?"
+                                OkText="Proceed"
+                                CancelText="Cancel"
+                                OnConfirm="(() => RemoveSeleted(context.VoterID))">
+                        <Button Type="AntDesign.ButtonType.Link"
+                                Danger="true"
+                                Icon="delete">
+                        </Button>
+                    </Popconfirm>
+
+
+                    <MudTooltip Text="Print">
+                        <MudIconButton Icon="@Icons.Material.Outlined.Print"
+                                       Color="MudBlazor.Color.Secondary"
+                                       Size="Size.Small"
+                                       OnClick="(() => Print(context.VoterID))" />
+                    </MudTooltip>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+
+    }
+    else
+    {
+        <MudPaper Class="p-4">
+            <MudSkeleton Height="30px" Width="20%" />
+            <MudSkeleton Height="180px" Width="100%" Class="my-2" />
+            <MudSkeleton Height="42px" Width="30%" />
+            <MudSkeleton Height="32px" Width="100%" />
+            <MudSkeleton Height="32px" Width="100%" />
+        </MudPaper>
+    }
+   
+</MudPaper>
+
+<Modal Title="@fullname" OnOk="OkPrint"
+       @bind-Visible="@_visible">
+    <p>VOTER'S CODE</p>
+    <p><b>@Code</b></p>
+
+</Modal>
+
+
+@code {
+    Voter voter = new Voter();
+    Voter[] voterList;
+    [Inject] public NavigationManager navMan { get; set; }
+    string fullname = "";
+    string Code = "";
+    string operation = "SAVE";
+    string param = "";
+    string categoryaname = "";
+    string categoryid = "";
+
+     [Parameter]
+    public string voters { get; set; }
+
+
+    bool _visible = false;
+
+
+
+    private async Task HandleEnterSearch(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await GetVoters();
+        }
+    }
+
+    void voterpage()
+    {
+        navMan.NavigateTo("/voter");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await GetVoters();
+        }
+    }
+
+    private void Cancel()
+    {
+        voter = new();
+    }
+
+
+
+    private async Task GetVoters()
+    {
+
+        try
+        {
+            var data = (param == "") ? "none" : param;
+            voterList = await _httpClient.GetFromJsonAsync<Voter[]>($"api/Voter/VoterList?p={data}");
+
+            StateHasChanged();
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+    }
+
+    private async Task SaveVoter()
+    {
+        try
+        {
+
+            if (voter.VoterID == "")
+            {
+                voter.VoterID = Guid.NewGuid().ToString();
+            }
+            var json = await _httpClient.PostAsJsonAsync($"api/Voter/VoterSave", voter);
+            if (json.IsSuccessStatusCode == true)
+            {
+                voter = new();
+                Snackbar.Add($"Successfully saved!", MudBlazor.Severity.Success);
+
+            }
+
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+        finally
+        {
+            await GetVoters();
+        }
+    }
+
+    void Print(string id)
+    {
+
+        Voter[] voterdata;
+
+
+        var dd = from s in voterList
+                 where s.VoterID == id
+                 select s;
+        voterdata = dd.ToArray();
+
+        _visible = true;
+
+        fullname = $"{voterdata[0].LastName}, {voterdata[0].FirstName} {voterdata[0].MiddleName}";
+        Code = voterdata[0].VoterCode;
+
+        // voter.VoterID = voterdata[0].VoterID;
+        // voter.VoterCode = voterdata[0].VoterCode;
+        // voter.FirstName = voterdata[0].FirstName;
+        // voter.MiddleName = voterdata[0].MiddleName;
+        // voter.LastName = voterdata[0].LastName;
+        // voter.Ext = voterdata[0].Ext;
+        // voter.Address = voterdata[0].Address;
+
+        //voter.VoterID = voterdata[0].VoterID;
+
+
+        StateHasChanged();
+
+    }
+
+    void OkPrint()
+    {
+        System.Text.EncodingProvider ppp = System.Text.CodePagesEncodingProvider.Instance;
+        Encoding.RegisterProvider(ppp);
+        Printer printer = new Printer("POS-58");// FOR TERMAL POS-58
+        printer.Append("**************");
+        printer.Append($"{fullname}");
+        printer.Append($"VOTER'S CODE: {Code.ToString()}");
+        printer.Append($"**************");
+        printer.Code128(Code);
+        printer.Append($"");
+        printer.Append($"");
+        printer.Append($"");
+        printer.FullPaperCut();
+        printer.PrintDocument();
+    }
+
+    void AddCandidate(string id)
+    {
+
+        Voter[] voterdata;
+
+
+        var dd = from s in voterList
+                 where s.VoterID == id
+                 select s;
+        voterdata = dd.ToArray();
+
+
+        voter.VoterID = voterdata[0].VoterID;
+        voter.VoterCode = voterdata[0].VoterCode;
+        voter.FirstName = voterdata[0].FirstName;
+        voter.MiddleName = voterdata[0].MiddleName;
+        voter.LastName = voterdata[0].LastName;
+        voter.Ext = voterdata[0].Ext;
+        voter.Address = voterdata[0].Address;
+
+        _visible = true;
+        StateHasChanged();
+
+    }
+
+    void EditData(string id)
+    {
+
+        Voter[] voterdata;
+
+
+        var dd = from s in voterList
+                 where s.VoterID == id
+                 select s;
+        voterdata = dd.ToArray();
+
+
+        voter.VoterID = voterdata[0].VoterID;
+        voter.VoterCode = voterdata[0].VoterCode;
+        voter.FirstName = voterdata[0].FirstName;
+        voter.MiddleName = voterdata[0].MiddleName;
+        voter.LastName = voterdata[0].LastName;
+        voter.Ext = voterdata[0].Ext;
+        voter.Address = voterdata[0].Address;
+
+        //voter.VoterID = voterdata[0].VoterID;
+
+
+        StateHasChanged();
+
+    }
+
+    void Edit(string id)
+    {
+        Voter[] voterdata;
+
+
+        var dd = from s in voterList
+                 where s.VoterID == id
+                 select s;
+        voterdata = dd.ToArray();
+
+
+
+    }
+
+    // private async Task SaveVoter()
+    // {
+    //     try
+    //     {
+
+    //         if (voter.VoterID == "")
+    //         {
+    //             voter.VoterID = Guid.NewGuid().ToString();
+    //         }
+    //         var json = await _httpClient.PostAsJsonAsync($"api/Voter/VoterSave", voter);
+    //         if (json.IsSuccessStatusCode == true)
+    //         {
+    //             voter = new();
+    //             Snackbar.Add($"Successfully saved!", Severity.Success);
+
+    //         }
+
+
+    //     }
+
+    //     catch (Exception ex)
+    //     {
+    //         //
+    //     }
+    //     finally
+    //     {
+    //         await GetVoters();
+    //     }
+    // }
+    private async Task RemoveSeleted(string voterid)
+    {
+        try
+        {
+
+            // string voterid, string canid
+            // var json = await _httpClient.GetStringAsync($"api/Candidate/CandidateRemoveFromtheList?voterid={global.GetVoters[0].VoterID}&canid={canid}");
+            var json = await _httpClient.GetStringAsync($"/api/Voter/VoterRemover?=&voterid={voterid}");
+            if (json == "1")
+            {
+
+                var dd = from s in voterList
+                         where s.VoterID == voterid
+                         select s;
+                var data = dd.ToArray();
+
+                var modelLisat = voterList.ToList();
+                modelLisat.Add(new Voter
+                {
+                    VoterCode = data[0].VoterCode,
+                    VoterID = data[0].VoterID,
+                    FirstName = data[0].FirstName,
+                    LastName = data[0].LastName,
+                    MiddleName = data[0].MiddleName,
+                    Ext = data[0].Ext,
+                    Address = data[0].Address,
+                    IsVote = data[0].IsVote
+                }
+
+                );
+                voterList = modelLisat.ToArray();
+
+                var modelList = voterList.ToList();
+                modelList.RemoveAll(row => row.VoterID == voterid);
+                voterList = modelList.ToArray();
+                // Snackbar.Add($"{ret}", Severity.Info);
+                // var  data = JsonConvert.DeserializeObject<dynamic[]>(val);
+                //await _message.Success("Successfully saved!");
+            }
+
+
+        }
+
+        catch (Exception ex)
+        {
+            //
+        }
+        finally
+        {
+            await InvokeAsync(StateHasChanged);
+            //await GetCategory();
+        }
+    }
+
+    private async Task download()
+    {
+
+        try
+        {
+            using var report = new LocalReport();
+
+            var parameters = new[] { new ReportParameter("voters", "Jannly Gwapo 2/2020") };
+
+            using var stream = await FileSystem.OpenAppPackageFileAsync("VoterList.rdlc");
+
+            report.LoadReportDefinition(stream);
+
+
+            report.DataSources.Add(new ReportDataSource("DataSet1", voterList));
+
+            report.SetParameters(parameters);
+            var pdf = report.Render("EXCELOPENXML");
+
+            await JSRuntime.InvokeVoidAsync("downloadFile", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(pdf), $"{voters}.pdf");
+
+        }
+        catch (Exception ex)
+        {
+
+
+        }
+        finally
+        {
+
+        }
+
+    }
+}
